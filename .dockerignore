@@ -5,6 +5,7 @@
 node_modules/*
 node_modules
 docker-data/*
+/docker-compose.override.yaml
 dist
 .nx
 /apps/frontend/.next

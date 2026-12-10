@@ -21,6 +21,9 @@
   </strong>
 </div>
 
+**Self-host this community fork:** [Start here: setup, readiness check, and your first week of posts](SELF-HOST.md).
+This fork retains the upstream Postiz application and AGPL-3.0 license. Its additions run on your computer alongside Docker; no subscription or fork-specific service is required.
+
 <p align="center">
   <br />
   <a href="https://docs.postiz.com" rel="dofollow"><strong>Explore the docs »</strong></a>

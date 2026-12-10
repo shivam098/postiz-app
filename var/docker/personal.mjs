@@ -1,0 +1,129 @@
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const override = 'docker-compose.override.yaml';
+const r2 = [
+  'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCESS_KEY', 'CLOUDFLARE_SECRET_ACCESS_KEY',
+  'CLOUDFLARE_REGION', 'CLOUDFLARE_BUCKETNAME', 'CLOUDFLARE_BUCKET_URL',
+];
+
+function init() {
+  if (!existsSync('docker-compose.yaml')) throw new Error('Run init from the root of a fresh Postiz checkout.');
+  if (['compose.override.yml', 'compose.override.yaml', 'docker-compose.override.yml', override].some(existsSync)) {
+    throw new Error('An override already exists. Nothing was changed. Use check for an existing installation.');
+  }
+  const password = randomBytes(32).toString('hex');
+  const secret = randomBytes(48).toString('hex');
+  const yaml = `# Private local installation. Back this up privately; never commit or share it.
+services:
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:v2.26.3@sha256:9c7dfad239f36f2c0af65978c6849d1f20a9b7960d74c0f74cb347e3b8566f92
+    ports: !override ["127.0.0.1:4007:5000"]
+    environment:
+      JWT_SECRET: "${secret}"
+      DATABASE_URL: "postgresql://postiz-user:${password}@postiz-postgres:5432/postiz-db-local"
+      # Add optional provider settings here when you need them.
+  postiz-postgres:
+    environment:
+      POSTGRES_PASSWORD: "${password}"
+  temporal:
+    ports: !override ["127.0.0.1:7233:7233"]
+  temporal-ui:
+    ports: !override ["127.0.0.1:8080:8080"]
+  spotlight:
+    ports: !override ["127.0.0.1:8969:8969"]
+`;
+  writeFileSync(override, yaml, { flag: 'wx', mode: 0o600 });
+  console.log(`Created ${override} for a NEW installation. No containers started. Next: node var/docker/personal.mjs check`);
+}
+
+function inspect(config) {
+  const env = config?.services?.postiz?.environment;
+  if (!env || typeof env !== 'object' || Array.isArray(env)) {
+    throw new Error('Expected Compose JSON with services.postiz.environment. Use the root deployment Compose file.');
+  }
+  const value = (key) => String(env[key] ?? '').trim();
+  const supplied = (key) => {
+    const v = value(key);
+    return v !== '' && !/^(?:your-|change[-_ ]?me$|random string\b)/i.test(v) && !v.includes('your-bucket-url.r2.');
+  };
+  let blocked = false;
+  function required(label, ok, hint) {
+    console.log(`${ok ? 'OK' : 'BLOCKED'}  ${label}${ok ? '' : ': ' + hint}`);
+    if (!ok) blocked = true;
+  }
+  function optional(label, keys) {
+    const missing = keys.filter((k) => !supplied(k));
+    const status = !missing.length ? 'SET' : missing.length === keys.length ? 'OPTIONAL' : 'PARTIAL';
+    console.log(`${status}  ${label}${missing.length ? ': needs ' + missing.join(', ') : ''}`);
+  }
+  function url(key, protocols) {
+    if (!supplied(key) || !URL.canParse(value(key))) return false;
+    const u = new URL(value(key));
+    return Boolean(u.hostname) && protocols.includes(u.protocol);
+  }
+
+  console.log('Configuration only: no services, licenses, accounts or remote posts are tested. Values are never printed.');
+  for (const key of ['MAIN_URL', 'FRONTEND_URL', 'NEXT_PUBLIC_BACKEND_URL', 'BACKEND_INTERNAL_URL']) {
+    required(key, url(key, ['http:', 'https:']), 'set an absolute HTTP(S) URL');
+  }
+  required('JWT_SECRET', supplied('JWT_SECRET'), 'replace the example secret; use init only for a new installation');
+  required('DATABASE_URL', url('DATABASE_URL', ['postgres:', 'postgresql:']), 'set a PostgreSQL connection URL');
+  required('REDIS_URL', url('REDIS_URL', ['redis:', 'rediss:']), 'set a Redis connection URL');
+  required('TEMPORAL_ADDRESS', supplied('TEMPORAL_ADDRESS'), 'set the workflow service address');
+  const storage = value('STORAGE_PROVIDER') || 'local';
+  required('Storage mode', ['local', 'cloudflare'].includes(storage), 'choose local or cloudflare');
+  if (storage === 'local') {
+    required('UPLOAD_DIRECTORY', supplied('UPLOAD_DIRECTORY'), 'set a local media path');
+  } else if (storage === 'cloudflare') {
+    for (const key of r2) required(key, supplied(key), 'required for the selected R2 storage');
+  }
+  if (url('MAIN_URL', ['http:', 'https:']) && new URL(value('MAIN_URL')).protocol === 'http:') {
+    console.log('NOTE  HTTP is fine for local practice. Remote OAuth callbacks and pull-by-URL media may need public HTTPS.');
+  }
+  optional('LinkedIn app (profile / Page)', ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET']);
+  optional('YouTube app', ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET']);
+  optional('Meta app (Facebook / Instagram via Facebook)', ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']);
+  optional('AI authoring key', ['OPENAI_API_KEY']);
+  optional('Design editor license key', ['NEXT_PUBLIC_POLOTNO']);
+  if (storage === 'cloudflare' && r2.every(supplied)) {
+    optional('Clipping app keys (external workers also required)', [
+      'RUNPOD_API_KEY', 'RUNPOD_INGEST_ENDPOINT_ID', 'RUNPOD_CLIPPER_ENDPOINT_ID', 'DEEPGRAM_API_KEY', 'OPENAI_API_KEY',
+    ]);
+  } else {
+    console.log('OPTIONAL  Clipping needs configured R2 storage, ingest/render workers and vendor keys.');
+  }
+  console.log(blocked ? 'Core settings need attention. See SELF-HOST.md.' : 'Core settings supplied. Start the stack and verify it before scheduling.');
+  return blocked ? 1 : 0;
+}
+
+function check(stdin) {
+  let input;
+  if (stdin) {
+    input = readFileSync(0, 'utf8');
+  } else {
+    const result = spawnSync('docker', ['compose', 'config', '--format', 'json'], { encoding: 'utf8' });
+    if (result.error?.code === 'ENOENT') throw new Error('Docker CLI not found. Install Docker with Compose v2.24.4 or newer.');
+    if (result.error || result.status !== 0) throw new Error('Compose could not resolve the project. Check file names and interpolation locally; do not share raw configuration or errors.');
+    input = result.stdout;
+  }
+  let config;
+  try {
+    config = JSON.parse(input);
+  } catch {
+    // A JSON parser error can quote nearby credentials from the input.
+    throw new Error('Invalid Compose JSON. Pipe docker compose config --format json into check --stdin.');
+  }
+  return inspect(config);
+}
+
+try {
+  const args = process.argv.slice(2).join(' ');
+  if (args === 'init') init();
+  else if (args === 'check' || args === 'check --stdin') process.exitCode = check(args.endsWith('--stdin'));
+  else throw new Error('Usage: node var/docker/personal.mjs init | check [--stdin]');
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
