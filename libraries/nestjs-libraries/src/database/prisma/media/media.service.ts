@@ -524,10 +524,11 @@ export class MediaService {
   }
 
   private async validateVideoRequest(org: Organization, body: VideoDto) {
-    const totalCredits = await this._subscriptionService.checkCredits(
-      org,
-      'ai_videos'
-    );
+    // without billing (a self-hosted install) there are no credits to count,
+    // the same as for pictures
+    const totalCredits = process.env.STRIPE_PUBLISHABLE_KEY
+      ? await this._subscriptionService.checkCredits(org, 'ai_videos')
+      : { credits: 1 };
 
     if (totalCredits.credits <= 0) {
       throw new SubscriptionException({
@@ -570,7 +571,8 @@ export class MediaService {
             media: await this.saveFile(org.id, file.split('/').pop(), file),
             creditId,
           };
-        }
+        },
+        !!process.env.STRIPE_PUBLISHABLE_KEY
       );
 
       await this._subscriptionService.linkCreditsToMedia(

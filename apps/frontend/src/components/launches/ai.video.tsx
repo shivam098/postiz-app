@@ -13,6 +13,7 @@ import { VideoContextWrapper } from '@gitroom/frontend/components/videos/video.c
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { createPortal } from 'react-dom';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 
 export const Modal: FC<{
   close: () => void;
@@ -26,6 +27,7 @@ export const Modal: FC<{
   const form = useForm();
   const [position, setPosition] = useState('vertical');
   const toaster = useToaster();
+  const { billingEnabled } = useVariables();
 
   const loadCredits = useCallback(async () => {
     return (
@@ -106,11 +108,13 @@ export const Modal: FC<{
         onSubmit={form.handleSubmit(generate)}
         className="flex flex-col gap-[10px]"
       >
-        {createPortal(
-          <>{data?.credits || 0} credits left</>,
-          document.querySelector('.top-title-content') ||
-            document.createElement('div')
-        )}
+        {/* without billing (a self-hosted install) there are no credits */}
+        {billingEnabled &&
+          createPortal(
+            <>{data?.credits || 0} credits left</>,
+            document.querySelector('.top-title-content') ||
+              document.createElement('div')
+          )}
         <FormProvider {...form}>
           <div>
             <div className="relative h-[400px]">
