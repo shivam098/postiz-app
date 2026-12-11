@@ -675,7 +675,27 @@ export class ClippingService {
       clipping.maxClips
     );
 
+    const last = segments[segments.length - 1];
     const clips = picked
+      .map((clip) => {
+        // a model sometimes counts one line past the last one
+        if (clip.to === segments.length) {
+          return { ...clip, to: clip.to - 1 };
+        }
+        // or answers in seconds: a number that cannot be a line but falls
+        // within the video is a time, turned into the lines inside it
+        if (clip.to > segments.length && clip.to <= Math.ceil(last.end)) {
+          return {
+            ...clip,
+            from: segments.findIndex((p) => p.start >= clip.from - 0.5),
+            to: segments.reduce(
+              (found, p, index) => (p.end <= clip.to + 0.5 ? index : found),
+              -1
+            ),
+          };
+        }
+        return clip;
+      })
       .filter(
         (clip) =>
           Number.isInteger(clip.from) &&

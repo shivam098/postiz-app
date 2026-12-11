@@ -19,8 +19,19 @@ const VoicePrompt = z.object({
 const ClipsPrompt = z.object({
   clips: z.array(
     z.object({
-      from: z.number().describe('Number of the first line of the clip'),
-      to: z.number().describe('Number of the last line of the clip'),
+      // whole numbers: a model left free answers in seconds now and then
+      from: z
+        .number()
+        .int()
+        .describe(
+          'Number at the start of the first line of the clip, not a time in seconds'
+        ),
+      to: z
+        .number()
+        .int()
+        .describe(
+          'Number at the start of the last line of the clip, which is part of the clip, not a time in seconds'
+        ),
       title: z.string().describe('Short title of the clip'),
       content: z
         .string()
