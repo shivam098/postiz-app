@@ -18,12 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       containerver: ${{ steps.getcontainerver.outputs.containerver }}
+      image: ${{ steps.getcontainerver.outputs.image }}
     steps:
       - name: Get Container Version
         id: getcontainerver
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "not usable as an image tag: $GITHUB_REF_NAME" >&2; exit 1; }
           echo "containerver=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          # the image belongs to whichever repository builds it (a fork publishes its own)
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
   build-containers:
     needs: build-containers-common
@@ -54,16 +57,17 @@ jobs:
       - name: Build and Push Image
         env:
           CONTAINERVER: ${{ needs.build-containers-common.outputs.containerver }}
+          IMAGE: ${{ needs.build-containers-common.outputs.image }}
           NEXT_PUBLIC_VERSION: ${{ github.ref_name }}
         run: |
           docker buildx build --platform linux/${{ matrix.arch }} \
             -f Dockerfile.dev \
-            -t "ghcr.io/gitroomhq/postiz-app:$CONTAINERVER-${{ matrix.arch }}" \
+            -t "$IMAGE:$CONTAINERVER-${{ matrix.arch }}" \
             --build-arg "NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION" \
             --pull \
             --no-cache \
             --provenance=false --sbom=false \
-            --output "type=registry,name=ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-${{ matrix.arch }}" .
+            --output "type=registry,name=$IMAGE:${CONTAINERVER}-${{ matrix.arch }}" .
 
   build-container-manifest:
     needs: [build-containers, build-containers-common]
@@ -79,32 +83,35 @@ jobs:
       - name: Create Docker Manifest
         env:
           CONTAINERVER: ${{ needs.build-containers-common.outputs.containerver }}
+          IMAGE: ${{ needs.build-containers-common.outputs.image }}
         run: |
           # Verify the architecture images
           echo "Verifying AMD64 image:"
-          docker buildx imagetools inspect "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-amd64"
+          docker buildx imagetools inspect "$IMAGE:${CONTAINERVER}-amd64"
           
           echo "Verifying ARM64 image:"
-          docker buildx imagetools inspect "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-arm64"
+          docker buildx imagetools inspect "$IMAGE:${CONTAINERVER}-arm64"
           
           # Try to remove any existing manifests first
-          docker manifest rm "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}" || true
-          docker manifest rm ghcr.io/gitroomhq/postiz-app:latest || true
+          docker manifest rm "$IMAGE:${CONTAINERVER}" || true
+          docker manifest rm "$IMAGE:latest" || true
           
           # Create and push the version-specific manifest
-          docker manifest create "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}" \
-            --amend "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-amd64" \
-            --amend "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-arm64"
+          docker manifest create "$IMAGE:${CONTAINERVER}" \
+            --amend "$IMAGE:${CONTAINERVER}-amd64" \
+            --amend "$IMAGE:${CONTAINERVER}-arm64"
 
-          docker manifest push "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}"
+          docker manifest push "$IMAGE:${CONTAINERVER}"
 
           # Create and push the latest manifest
-          docker manifest create ghcr.io/gitroomhq/postiz-app:latest \
-            --amend "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-amd64" \
-            --amend "ghcr.io/gitroomhq/postiz-app:${CONTAINERVER}-arm64"
+          docker manifest create "$IMAGE:latest" \
+            --amend "$IMAGE:${CONTAINERVER}-amd64" \
+            --amend "$IMAGE:${CONTAINERVER}-arm64"
 
-          docker manifest push ghcr.io/gitroomhq/postiz-app:latest
+          docker manifest push "$IMAGE:latest"
 
       - name: Verify Manifest
+        env:
+          IMAGE: ${{ needs.build-containers-common.outputs.image }}
         run: |
-          docker manifest inspect ghcr.io/gitroomhq/postiz-app:latest
+          docker manifest inspect "$IMAGE:latest"
