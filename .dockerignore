@@ -6,6 +6,8 @@ node_modules/*
 node_modules
 docker-data/*
 /docker-compose.override.yaml
+# the clipping worker is an image of its own
+/var/docker/clipper
 dist
 .nx
 /apps/frontend/.next

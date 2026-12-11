@@ -27,6 +27,12 @@ test('new install writes matching DB credentials without leaking or overwriting 
   const yaml = readFileSync(path, 'utf8');
   const [, password] = yaml.match(/POSTGRES_PASSWORD: "([a-f0-9]+)"/);
   assert.ok(yaml.includes(`:${password}@postiz-postgres:`));
+  // the clipper shares the media volume, is reached by the app over the Compose network only, and a
+  // plain `up` neither builds nor starts it
+  assert.match(yaml, /\n  clipper:\n    build: \.\/var\/docker\/clipper\n    profiles: \["clipping"\]\n(?:    .*\n)*      - postiz-uploads:\/uploads\/\n/);
+  assert.doesNotMatch(yaml.slice(yaml.indexOf('\n  clipper:')), /ports:/);
+  assert.ok(yaml.includes('RUNPOD_API_URL: "http://clipper:8000/v2"'));
+  assert.ok(yaml.includes('LOCAL_CLIPPER_URL: "http://clipper:8000"'));
   assert.ok(!first.stdout.includes(password));
   if (process.platform !== 'win32') assert.equal(statSync(path).mode & 0o077, 0);
   assert.notEqual(run(['init'], { cwd }).status, 0);
@@ -39,6 +45,26 @@ test('optional partial setup does not block the core or claim an account is conn
   assert.match(result.stdout, /PARTIAL  LinkedIn.*needs LINKEDIN_CLIENT_SECRET/);
   assert.match(result.stdout, /OPTIONAL  Clipping needs configured R2/);
   assert.doesNotMatch(result.stdout, /private-test-sentinel|not-an-account-proof/);
+});
+
+test('local clipping is reported once the clipper service is set, and ready with an AI key', () => {
+  const clipper = {
+    RUNPOD_API_URL: 'http://clipper:8000/v2', RUNPOD_API_KEY: 'local', RUNPOD_INGEST_ENDPOINT_ID: 'ingest',
+    RUNPOD_CLIPPER_ENDPOINT_ID: 'clip', LOCAL_CLIPPER_URL: 'http://clipper:8000',
+  };
+  const partial = check({ ...core, ...clipper });
+  assert.equal(partial.status, 0, partial.stderr);
+  assert.match(partial.stdout, /PARTIAL  Local clipping.*: needs OPENAI_API_KEY/);
+  assert.doesNotMatch(partial.stdout, /Clipping needs configured R2/);
+  const ready = check({ ...core, ...clipper, OPENAI_API_KEY: 'private-test-sentinel' });
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.match(ready.stdout, /SET  Local clipping/);
+  assert.doesNotMatch(ready.stdout, /private-test-sentinel|clipper:8000|upstream app image/);
+  // the pinned upstream image has no local clipping
+  const upstream = run(['check', '--stdin'], { input: JSON.stringify({ services: { postiz: {
+    image: 'ghcr.io/gitroomhq/postiz-app:v2.26.3', environment: { ...core, ...clipper },
+  } } }) });
+  assert.match(upstream.stdout, /NOTE  The upstream app image ignores the clipper/);
 });
 
 test('invalid core URLs, sample secrets and incomplete active storage block readiness', () => {

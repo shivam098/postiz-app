@@ -200,10 +200,17 @@ class CloudflareStorage implements IUploadProvider {
     }
   }
 
+  // Accepts the bare key or the public URL of a stored file
   async signDownloadUrl(fileName: string) {
+    const base = (this._uploadUrl || '').replace(/\/+$/, '');
     return getSignedUrl(
       this._client,
-      new GetObjectCommand({ Bucket: this._bucketName, Key: fileName }),
+      new GetObjectCommand({
+        Bucket: this._bucketName,
+        Key: this.isStoredUrl(fileName)
+          ? fileName.slice(base.length + 1)
+          : fileName,
+      }),
       { expiresIn: 3 * 3600 }
     );
   }

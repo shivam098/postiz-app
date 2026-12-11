@@ -7,6 +7,10 @@ const r2 = [
   'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCESS_KEY', 'CLOUDFLARE_SECRET_ACCESS_KEY',
   'CLOUDFLARE_REGION', 'CLOUDFLARE_BUCKETNAME', 'CLOUDFLARE_BUCKET_URL',
 ];
+// the clipper service (var/docker/clipper) stands in for RunPod and Deepgram
+const clipper = [
+  'RUNPOD_API_URL', 'RUNPOD_API_KEY', 'RUNPOD_INGEST_ENDPOINT_ID', 'RUNPOD_CLIPPER_ENDPOINT_ID', 'LOCAL_CLIPPER_URL',
+];
 
 function init() {
   if (!existsSync('docker-compose.yaml')) throw new Error('Run init from the root of a fresh Postiz checkout.');
@@ -25,6 +29,14 @@ services:
     environment:
       JWT_SECRET: "${secret}"
       DATABASE_URL: "postgresql://postiz-user:${password}@postiz-postgres:5432/postiz-db-local"
+      # Clipping of media library videos on this computer, by the clipper service
+      # below. Needs an app image built from this fork and an AI model
+      # (OPENAI_API_KEY, see SELF-HOST.md).
+      RUNPOD_API_URL: "http://clipper:8000/v2"
+      RUNPOD_API_KEY: "local"
+      RUNPOD_INGEST_ENDPOINT_ID: "ingest"
+      RUNPOD_CLIPPER_ENDPOINT_ID: "clip"
+      LOCAL_CLIPPER_URL: "http://clipper:8000"
       # Add optional provider settings here when you need them.
   postiz-postgres:
     restart: unless-stopped
@@ -45,6 +57,17 @@ services:
     restart: unless-stopped
   temporal-admin-tools:
     restart: unless-stopped
+  # Cuts, captions and transcribes videos for clipping. Only built and started
+  # when named: docker compose up -d clipper postiz. It reads and writes the
+  # media volume and has no port.
+  clipper:
+    build: ./var/docker/clipper
+    profiles: ["clipping"]
+    restart: unless-stopped
+    volumes:
+      - postiz-uploads:/uploads/
+    networks:
+      - postiz-network
 `;
   writeFileSync(override, yaml, { flag: 'wx', mode: 0o600 });
   console.log(`Created ${override} for a NEW installation. No containers started. Next: node var/docker/personal.mjs check`);
@@ -103,8 +126,13 @@ function inspect(config) {
     optional('Clipping app keys (external workers also required)', [
       'RUNPOD_API_KEY', 'RUNPOD_INGEST_ENDPOINT_ID', 'RUNPOD_CLIPPER_ENDPOINT_ID', 'DEEPGRAM_API_KEY', 'OPENAI_API_KEY',
     ]);
+  } else if (storage === 'local' && clipper.some(supplied)) {
+    optional('Local clipping (clipper service and an AI model)', [...clipper, 'OPENAI_API_KEY']);
+    if (String(config.services.postiz.image ?? '').startsWith('ghcr.io/gitroomhq/postiz-app')) {
+      console.log('NOTE  The upstream app image ignores the clipper: clipping needs an app image built from this fork.');
+    }
   } else {
-    console.log('OPTIONAL  Clipping needs configured R2 storage, ingest/render workers and vendor keys.');
+    console.log('OPTIONAL  Clipping needs configured R2 storage, ingest/render workers and vendor keys, or the local clipper service.');
   }
   console.log(blocked ? 'Core settings need attention. See SELF-HOST.md.' : 'Core settings supplied. Start the stack and verify it before scheduling.');
   return blocked ? 1 : 0;

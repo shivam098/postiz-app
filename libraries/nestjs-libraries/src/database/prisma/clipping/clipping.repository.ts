@@ -17,7 +17,8 @@ export class ClippingRepository {
     url: string,
     maxClips: number,
     fit: 'crop' | 'blur',
-    integrations: string[]
+    integrations: string[],
+    title?: string
   ) {
     return this._clipping.model.clipping.create({
       data: {
@@ -26,6 +27,7 @@ export class ClippingRepository {
         maxClips,
         fit,
         integrations: JSON.stringify(integrations),
+        ...(title ? { title } : {}),
       },
       select: {
         id: true,

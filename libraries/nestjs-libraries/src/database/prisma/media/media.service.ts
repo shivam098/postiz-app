@@ -102,6 +102,10 @@ export class MediaService {
     return this._mediaRepository.getMediaById(id);
   }
 
+  getMediaByPath(org: string, path: string) {
+    return this._mediaRepository.getMediaByPath(org, path);
+  }
+
   async generateImage(
     prompt: string,
     org: Organization,

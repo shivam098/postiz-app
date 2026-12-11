@@ -1,0 +1,7 @@
+faster-whisper==1.2.1
+# faster-whisper 1.2.1 opens files with an argument PyAV 19 dropped
+av==17.1.0
+ctranslate2==4.9.2
+huggingface-hub==2.7.0
+onnxruntime==1.32.0
+tokenizers==0.23.3
