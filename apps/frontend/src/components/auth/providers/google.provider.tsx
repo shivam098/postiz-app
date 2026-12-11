@@ -3,12 +3,24 @@
 import { useCallback } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useToaster } from '@gitroom/react/toaster/toaster';
 export const GoogleProvider = () => {
   const fetch = useFetch();
   const t = useT();
+  const toaster = useToaster();
   const gotoLogin = useCallback(async () => {
-    const link = await (await fetch('/auth/oauth/GOOGLE')).text();
-    window.location.href = link;
+    const response = await fetch('/auth/oauth/GOOGLE');
+    if (!response.ok) {
+      toaster.show(
+        t(
+          'google_sign_in_not_set_up',
+          'Google sign-in is not set up on this server. Sign in with your email and password'
+        ),
+        'warning'
+      );
+      return;
+    }
+    window.location.href = await response.text();
   }, []);
   return (
     <div

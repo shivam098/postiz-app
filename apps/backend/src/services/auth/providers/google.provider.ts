@@ -18,6 +18,13 @@ const makeClient = (redirectUri: string) =>
 @AuthProvider({ provider: 'GOOGLE' })
 export class GoogleProvider extends AuthProviderAbstract {
   generateLink(query?: { redirect_uri?: string; state?: string }) {
+    // signing in with Google reuses the YouTube keys
+    if (!process.env.YOUTUBE_CLIENT_ID) {
+      throw new HttpException(
+        'Google sign-in is not set up on this server. Sign in with your email and password',
+        400
+      );
+    }
     const redirectUri = query?.redirect_uri || defaultRedirect();
     return makeClient(redirectUri).generateAuthUrl({
       access_type: 'online',
