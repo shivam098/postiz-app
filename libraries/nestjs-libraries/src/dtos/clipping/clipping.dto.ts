@@ -11,7 +11,13 @@ import {
 } from 'class-validator';
 
 export class ClippingDto {
-  @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
+  // a YouTube link, or the URL of a video of the media library, which a local
+  // installation serves from a host without a TLD (localhost)
+  @IsUrl({
+    require_protocol: true,
+    protocols: ['http', 'https'],
+    require_tld: false,
+  })
   url: string;
 
   // channels to create the draft posts for; without any, the clips only land in the media library

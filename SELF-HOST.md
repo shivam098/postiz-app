@@ -16,7 +16,7 @@ node var/docker/personal.mjs check
 docker compose up -d
 ```
 
-`init` writes `docker-compose.override.yaml` in the checkout. It generates fresh application/database secrets once, pins the upstream `v2.26.3` image by digest (Apple silicon and x86 Linux supported), and binds published ports to your computer's loopback interface. The override is excluded from Git and Docker build contexts. Keep a private backup. **Do not run init against an existing Postiz database, regenerate its password, or overwrite its override.** Existing users can run `check` against their current Compose project without initializing anything.
+`init` writes `docker-compose.override.yaml` in the checkout. It generates fresh application/database secrets once, pins the upstream `v2.26.3` image by digest (Apple silicon and x86 Linux supported), adds the `clipper` service for clipping on this computer (built and started only when you ask for it, see section 4), and binds published ports to your computer's loopback interface. The override is excluded from Git and Docker build contexts. Keep a private backup. **Do not run init against an existing Postiz database, regenerate its password, or overwrite its override.** Existing users can run `check` against their current Compose project without initializing anything.
 
 **Open [http://localhost:4007](http://localhost:4007)** and create your local account. This is your server, not `platform.postiz.com`. The first boot may take a few minutes. To distinguish an unready service from a bad login:
 
@@ -64,7 +64,7 @@ Expect HTTP 200 and `{"status":"ok"}`. From the checkout, `docker compose stop` 
 | API, CLI and agent clients | Start at **Settings → Developers**. Point the client at **your** server, not the Cloud default. Start by listing channels or creating a draft; confirm it appears in the calendar before automating schedules. Keep the workspace key private. [API](https://docs.postiz.com/public-api/introduction) · [CLI](https://docs.postiz.com/cli/introduction) · [MCP](https://docs.postiz.com/mcp/setup) |
 | RSS, callbacks and engagement rules | Use **Settings → Auto Post** to bring feed items in as drafts. Use **Webhooks → Send Test** before relying on a callback. Plugs and comment-triggered actions are limited to supported providers and permissions. |
 | AI text, image/video, visual editor | Bring the model/generator keys required for the chosen feature. The visual design editor is built in and needs no license key; its AI image panel uses the image generator. Having a key configured is not proof of available credit or entitlement. [Configuration](https://docs.postiz.com/self-host/configuration/reference) |
-| Long-video clipping | Needs R2, CPU/GPU media workers, transcription, source retrieval and model credentials. Clips can become drafts. Core scheduling does not require these services. Use media you have rights to process. [Clipping setup](https://docs.postiz.com/self-host/configuration/clipping) |
+| Long-video clipping | Free on this computer for videos of your media library: the `clipper` service and an AI model (below). The hosted route for YouTube links needs R2, RunPod media workers, Deepgram and Oxylabs. Clips can become drafts. Core scheduling does not require any of it. Use media you have rights to process. [Clipping setup](https://docs.postiz.com/self-host/configuration/clipping) |
 | Teams and email | Add members in Settings; use a shareable team invitation or configure SMTP/Resend for mail. A team invite, a client connect link and a post preview link do different things. |
 
 The check reports **BLOCKED** for missing core settings, **PARTIAL** for incomplete optional keys and **SET** for supplied keys. It checks core configuration and selected extras, not all provider contracts. It never prints values, contacts providers, sends a post, or treats a credential as evidence of account approval. For a custom Compose layout, let the helper read Compose's output privately:
@@ -72,6 +72,37 @@ The check reports **BLOCKED** for missing core settings, **PARTIAL** for incompl
 ```sh
 COMPOSE_FILE=your-compose.yaml node var/docker/personal.mjs check
 ```
+
+### Make clips on this computer
+
+Clipping turns a long video of your media library into short vertical clips (1080x1920) with word-by-word captions. Everything runs here: the `clipper` service cuts and captions with ffmpeg and transcribes with faster-whisper, and your AI model picks the moments. No RunPod, Deepgram, Oxylabs or R2 account is used, and YouTube links are never downloaded: upload the videos you have rights to.
+
+1. It needs an app image built from this fork (the pinned upstream image ignores the clipper) and an AI model: `OPENAI_API_KEY`, or a model on this computer through `OPENAI_BASE_URL` (see `.env.example`).
+2. A new `init` writes the `clipper` service and the five settings that point the app at it. For an existing installation, add them to your override:
+
+```yaml
+services:
+  postiz:
+    environment:
+      RUNPOD_API_URL: "http://clipper:8000/v2"
+      RUNPOD_API_KEY: "local"
+      RUNPOD_INGEST_ENDPOINT_ID: "ingest"
+      RUNPOD_CLIPPER_ENDPOINT_ID: "clip"
+      LOCAL_CLIPPER_URL: "http://clipper:8000"
+  clipper:
+    build: ./var/docker/clipper
+    profiles: ["clipping"]
+    restart: unless-stopped
+    volumes:
+      - postiz-uploads:/uploads/
+    networks:
+      - postiz-network
+```
+
+3. Run `docker compose up -d clipper postiz`. A plain `docker compose up -d` leaves the clipper out; naming it builds it with its speech model, which needs the internet once (a few minutes, about 2 GB), and from then on it restarts with the rest. `check` reports `SET  Local clipping` once the AI key is set as well. If you never start the clipper, delete the five settings, or the app offers clips it cannot make.
+4. In the media library, hover a video and click **Make clips**. Choose how many clips (1 to 10), how the horizontal picture fills the vertical clip (**Whole picture** over a blurred copy of itself, or **Fill the screen**, which cuts the sides), and optionally channels: every clip then becomes a draft post on them, nothing is scheduled. The clips appear in the media library when they are ready.
+
+Transcribing takes about a third of the video's length on a laptop processor, and each clip a few seconds to a minute after that. One clipping runs at a time, up to 20 a day, for videos up to an hour and a half (`LOCAL_CLIPPER_MAX_MINUTES` raises it on a fast computer). `docker compose logs -f clipper` shows what it is doing and `docker compose exec clipper python -m unittest` tests it. The clipper publishes no port and only reads and writes the media volume. A faster, less accurate speech model is a build argument: `build: { context: ./var/docker/clipper, args: { WHISPER_MODEL: base } }`.
 
 ## 5. Before relying on it unattended
 

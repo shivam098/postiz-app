@@ -26,7 +26,6 @@ import { AttributionProviderManager } from '@gitroom/nestjs-libraries/services/a
 import { LeadJourneyProvider } from '@gitroom/nestjs-libraries/services/attribution/providers/leadjourney.provider';
 import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.content.service';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
-import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { ClippingService } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.service';
 import { ClippingRepository } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.repository';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
@@ -106,7 +105,6 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     RefreshIntegrationService,
     ExtractContentService,
     OpenaiService,
-    DeepgramService,
     ClippingService,
     ClippingRepository,
     AutomationService,

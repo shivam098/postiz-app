@@ -16,11 +16,11 @@ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/in
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { MediaService } from '@gitroom/nestjs-libraries/database/prisma/media/media.service';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
-import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { organizationId } from '@gitroom/nestjs-libraries/temporal/temporal.search.attribute';
 import { truncateForTemporal } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { randomBytes } from 'crypto';
+import { extname } from 'path';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { timer } from '@gitroom/helpers/utils/timer';
 import dayjs from 'dayjs';
@@ -67,6 +67,7 @@ export class ClippingService {
   private storage = UploadFactory.createStorage();
   private ingest = UploadFactory.createIngestProcessor();
   private clipper = UploadFactory.createClipProcessor();
+  private transcriber = UploadFactory.createTranscriber();
 
   constructor(
     private _clippingRepository: ClippingRepository,
@@ -76,7 +77,6 @@ export class ClippingService {
     private _postsService: PostsService,
     private _mediaService: MediaService,
     private _openAi: OpenaiService,
-    private _deepgram: DeepgramService,
     private _temporalService: TemporalService
   ) {}
 
@@ -169,6 +169,15 @@ export class ClippingService {
       .credits;
   }
 
+  // A longer video is refused before anything is done: the transcriber would
+  // not get through it in the time the workflow waits for it
+  private maxSourceMinutes() {
+    return Math.min(
+      MAX_SOURCE_MINUTES,
+      this.transcriber?.maxSourceMinutes || MAX_SOURCE_MINUTES
+    );
+  }
+
   private isStale(clipping: { status: string; createdAt: Date }) {
     return (
       !['completed', 'failed'].includes(clipping.status) &&
@@ -176,21 +185,65 @@ export class ClippingService {
     );
   }
 
+  private available() {
+    return (
+      !!this.ingest &&
+      !!this.clipper &&
+      !!this.transcriber &&
+      !!this.storage.signDownloadUrl &&
+      !!this.storage.signUploadUrl
+    );
+  }
+
+  getAvailability() {
+    return { available: this.available() };
+  }
+
+  // A video of the media library is read from storage by the media service. A
+  // link has to be fetched, which only the hosted media service does, and the
+  // only links it fetches are YouTube's
+  private async getSource(org: string, url: string) {
+    const media = this.storage.isStoredUrl(url)
+      ? await this._mediaService.getMediaByPath(org, url)
+      : null;
+
+    if (media) {
+      if (extname(media.name).toLowerCase() !== '.mp4') {
+        throw new HttpException('Only videos can be clipped', 400);
+      }
+
+      const name = media.originalName || media.name;
+      return {
+        title: name.slice(0, name.length - extname(name).length) || name,
+      };
+    }
+
+    if (!UploadFactory.clippingFromLinksEnabled()) {
+      throw new HttpException(
+        'Only videos of the media library can be clipped',
+        400
+      );
+    }
+
+    if (!this.isYoutubeUrl(url)) {
+      throw new HttpException(
+        'Only YouTube videos and videos of the media library can be clipped',
+        400
+      );
+    }
+
+    return {};
+  }
+
   async startClipping(org: Organization, body: ClippingDto) {
-    if (
-      !this.ingest ||
-      !this.clipper ||
-      !this.storage.signDownloadUrl ||
-      !this.storage.signUploadUrl
-    ) {
+    if (!this.available()) {
       throw new HttpException('Clipping is not available', 503);
     }
 
-    if (!this.isYoutubeUrl(body.url)) {
-      throw new HttpException('Only YouTube videos can be clipped', 400);
-    }
+    const { title } = await this.getSource(org.id, body.url);
 
-    if (org.isTrailing) {
+    // an install without billing has no trial to end
+    if (process.env.STRIPE_PUBLISHABLE_KEY && org.isTrailing) {
       throw new HttpException(
         `Clipping is not available in trial mode. To use it now, open ${process.env.FRONTEND_URL}/billing and click "End trial and pay now" (this charges the plan immediately). Only an admin or the super admin of the organization can end the trial and pay`,
         406
@@ -227,7 +280,13 @@ export class ClippingService {
     }
 
     try {
-      return await this.createClipping(org.id, body, integrations, client);
+      return await this.createClipping(
+        org.id,
+        body,
+        integrations,
+        client,
+        title
+      );
     } finally {
       await ioRedis.del(`clippingStart:${org.id}`);
     }
@@ -237,7 +296,8 @@ export class ClippingService {
     org: string,
     body: ClippingDto,
     integrations: string[],
-    client: NonNullable<ReturnType<TemporalService['client']['getRawClient']>>
+    client: NonNullable<ReturnType<TemporalService['client']['getRawClient']>>,
+    title?: string
   ) {
     const running = await this._clippingRepository.getRunningClippings(org);
     for (const clipping of running.filter((p) => this.isStale(p))) {
@@ -268,7 +328,8 @@ export class ClippingService {
       body.url,
       body.clips || 5,
       body.fit || 'blur',
-      integrations
+      integrations,
+      title
     );
 
     try {
@@ -386,6 +447,17 @@ export class ClippingService {
     return this._clippingRepository.getClippings(org, page);
   }
 
+  // A video of the media library is read straight from storage, a YouTube
+  // link is fetched through Oxylabs
+  private async ingestSource(url: string) {
+    return this.storage.isStoredUrl(url)
+      ? {
+          url: await this.storage.signDownloadUrl!(url),
+          via: 'direct' as const,
+        }
+      : { url, via: 'oxylabs' as const };
+  }
+
   // One job for the whole video: the captions when the video has them, the
   // audio only when it does not, so most videos are analysed without a download.
   // The remaining minutes are the duration limit, so a video that does not fit
@@ -398,7 +470,7 @@ export class ClippingService {
 
     const minutes = Math.min(
       await this.balance(clipping.organizationId),
-      MAX_SOURCE_MINUTES
+      this.maxSourceMinutes()
     );
     if (minutes <= 0) {
       throw new ClippingStop(
@@ -407,14 +479,17 @@ export class ClippingService {
     }
 
     // the first answer had no captions that can be trusted (see checkAnalyse),
-    // so this time only the audio is asked for
-    const audioOnly = clipping.status === 'transcribing';
+    // so this time only the audio is asked for. A file of the media library
+    // has no captions to look for
+    const audioOnly =
+      this.storage.isStoredUrl(clipping.url) ||
+      clipping.status === 'transcribing';
     const keys = this.keys(clippingId);
     return this.ingest!.submit({
       version: 1,
       type: 'ingest',
       reference: clippingId,
-      source: { url: clipping.url, via: 'oxylabs' },
+      source: await this.ingestSource(clipping.url),
       ...(audioOnly
         ? {}
         : {
@@ -466,7 +541,7 @@ export class ClippingService {
         throw new ClippingStop(
           `This video is ${Math.ceil(
             (result.source?.duration_seconds || 0) / 60
-          )} minutes long. It has to fit the clipping minutes left on this account for this month, and ${MAX_SOURCE_MINUTES} minutes at most.`
+          )} minutes long. It has to fit the clipping minutes left on this account for this month, and ${this.maxSourceMinutes()} minutes at most.`
         );
       }
 
@@ -519,7 +594,8 @@ export class ClippingService {
       clipping.organizationId,
       clippingId,
       {
-        title: result.source?.title || clipping.url,
+        // a video of the media library keeps the name it was given there
+        title: result.source?.title || clipping.title || clipping.url,
         ...(result.source?.thumbnail_url
           ? { thumbnail: result.source.thumbnail_url }
           : {}),
@@ -547,7 +623,7 @@ export class ClippingService {
     );
 
     const keys = this.keys(clippingId);
-    const transcript = await this._deepgram.transcribeUrl(
+    const transcript = await this.transcriber!.transcribeUrl(
       await this.storage.signDownloadUrl!(keys.audio)
     );
     await this.putJson(keys.transcript, transcript);
@@ -656,8 +732,7 @@ export class ClippingService {
       type: 'ingest',
       reference: clipId,
       source: {
-        url: clip.clipping.url,
-        via: 'oxylabs',
+        ...(await this.ingestSource(clip.clipping.url)),
         // a crop keeps about a third of the width, so it needs the taller rendition to
         // stay sharp; the whole picture scaled down does not
         max_height: clip.clipping.fit === 'crop' ? 1080 : 720,
@@ -714,11 +789,14 @@ export class ClippingService {
       return { state: 'failed' };
     }
 
-    // every time of the fetched file is relative to the start of the window
+    // every time of the fetched file is relative to the start of the window. A
+    // media service that copies a stored file whole reports no window
     await this._clippingRepository.updateClip(clipId, {
       trimStart:
         result.source?.trim?.start_seconds ??
-        Math.max(0, Math.floor(clip.start) - WINDOW_PADDING),
+        (this.storage.isStoredUrl(clip.clipping.url)
+          ? 0
+          : Math.max(0, Math.floor(clip.start) - WINDOW_PADDING)),
     });
     return { state: 'done' };
   }
@@ -747,7 +825,7 @@ export class ClippingService {
             end: Math.max(0, word.end - trimStart),
           }))
       : (
-          await this._deepgram.transcribeUrl(
+          await this.transcriber!.transcribeUrl(
             await this.storage.signDownloadUrl!(keys.source)
           )
         ).words;

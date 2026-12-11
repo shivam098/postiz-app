@@ -866,6 +866,32 @@ export const PencilIcon: FC<IconProps> = ({
   </svg>
 );
 
+// Scissors Icon (make clips of a video)
+export const ScissorsIcon: FC<IconProps> = ({
+  size = 14,
+  className,
+  ...props
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    {...props}
+  >
+    <circle cx="6" cy="7" r="2.75" stroke="currentColor" strokeWidth="1.8" />
+    <circle cx="6" cy="17" r="2.75" stroke="currentColor" strokeWidth="1.8" />
+    <path
+      d="M8.3 8.6 20 17M8.3 15.4 20 7"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 // Design Media Icon (pencil/edit)
 export const DesignMediaIcon: FC<IconProps> = ({
   size = 16,

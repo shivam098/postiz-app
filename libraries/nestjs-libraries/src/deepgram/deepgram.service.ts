@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { ClippingTranscript } from '@gitroom/nestjs-libraries/upload/clipping.processor.interface';
+import {
+  ClippingTranscript,
+  ITranscriber,
+} from '@gitroom/nestjs-libraries/upload/clipping.processor.interface';
 
-@Injectable()
-export class DeepgramService {
+export class DeepgramService implements ITranscriber {
   // Deepgram fetches the file itself, so media bytes never pass through here.
   // The answer comes back on the same request: an hour of audio takes about a
   // minute, and Deepgram gives up on its side after ten

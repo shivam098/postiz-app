@@ -54,6 +54,10 @@ import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useDebounce } from 'use-debounce';
+import {
+  MakeClipsButton,
+  useClippingAvailable,
+} from '@gitroom/frontend/components/media/make.clips';
 // the canvas only runs in the browser
 const DesignEditor = dynamic(
   () => import('@gitroom/frontend/components/design-editor/design.editor'),
@@ -240,6 +244,7 @@ export const MediaBox: FC<{
     `get-media-${page}-${debouncedSearch}`,
     loadMedia
   );
+  const { data: clippingAvailable } = useClippingAvailable();
   const [selected, setSelected] = useState([]);
   const t = useT();
   const uploaderRef = useRef<any>(null);
@@ -650,6 +655,15 @@ export const MediaBox: FC<{
                         onClick={deleteImage(media)}
                       />
                     )}
+                    {/* the media library page only, not the picker of the post editor */}
+                    {standalone &&
+                      clippingAvailable &&
+                      hasExtension(media.path, 'mp4') && (
+                        <MakeClipsButton
+                          path={media.path}
+                          className="hidden group-hover:flex absolute top-[6px] start-[6px] z-[100]"
+                        />
+                      )}
                     <div
                       className={clsx(
                         'absolute bottom-[10px] start-[10px] end-[10px] z-[100] truncate text-end mobile:text-[12px] rounded-[4px] px-[6px] bg-black/60 text-white',

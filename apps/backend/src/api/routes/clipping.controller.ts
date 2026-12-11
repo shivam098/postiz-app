@@ -26,6 +26,12 @@ export class ClippingController {
     return this._clippingService.getClippings(org.id, page);
   }
 
+  // whether this installation can clip videos at all, so the app only offers it then
+  @Get('/available')
+  getAvailability() {
+    return this._clippingService.getAvailability();
+  }
+
   @Get('/:id')
   getClipping(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {
     return this._clippingService.getClipping(org.id, id);

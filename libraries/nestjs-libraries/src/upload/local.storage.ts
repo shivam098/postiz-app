@@ -1,6 +1,11 @@
 import { IUploadProvider, UploadedStream } from './upload.interface';
 import { createWriteStream, mkdirSync, unlink, writeFileSync } from 'fs';
-import { resolve, sep } from 'path';
+import {
+  mkdir,
+  readFile as readLocalFile,
+  writeFile as writeLocalFile,
+} from 'fs/promises';
+import { dirname, relative, resolve, sep } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
@@ -145,20 +150,63 @@ export class LocalStorage implements IUploadProvider {
     );
   }
 
-  // Accepts either the public URL or the filesystem path. Callers can pass a
-  // stored media name or path, so only a file inside the upload directory is
-  // ever deleted: resolve() collapses any `..` segments before the comparison
-  async removeFile(filePath: string): Promise<void> {
-    const publicPrefix = process.env.FRONTEND_URL + '/uploads';
+  // A file named by its public URL, its path on disk or its path inside the
+  // upload directory. Callers can pass a stored media name or path, so nothing
+  // outside the directory is ever opened: resolve() collapses any `..`
+  // segments before the comparison
+  private localPath(fileName: string) {
+    const publicPrefix = process.env.FRONTEND_URL + '/uploads/';
     const base = resolve(String(this.uploadDirectory));
     const localPath = resolve(
-      filePath.startsWith(publicPrefix)
-        ? this.uploadDirectory + filePath.slice(publicPrefix.length)
-        : filePath
+      base,
+      fileName.startsWith(publicPrefix)
+        ? fileName.slice(publicPrefix.length)
+        : fileName
     );
     if (!localPath.startsWith(base + sep)) {
       throw new Error('Unsafe file path');
     }
+
+    return localPath;
+  }
+
+  // Where cloud storage presigns a URL, the clipping worker (var/docker/clipper)
+  // gets the path of the file inside the upload directory it shares with the
+  // app; nothing else can open these URLs
+  private localUrl(fileName: string) {
+    return `local:///${relative(
+      resolve(String(this.uploadDirectory)),
+      this.localPath(fileName)
+    )
+      .split(sep)
+      .map(encodeURIComponent)
+      .join('/')}`;
+  }
+
+  async signDownloadUrl(fileName: string) {
+    return this.localUrl(fileName);
+  }
+
+  async signUploadUrl(fileName: string) {
+    return this.localUrl(fileName);
+  }
+
+  publicUrl(fileName: string) {
+    return `${process.env.FRONTEND_URL}/uploads/${fileName}`;
+  }
+
+  async readFile(fileName: string) {
+    return readLocalFile(this.localPath(fileName), 'utf8');
+  }
+
+  async writeFile(fileName: string, body: string) {
+    const localPath = this.localPath(fileName);
+    await mkdir(dirname(localPath), { recursive: true });
+    await writeLocalFile(localPath, body);
+  }
+
+  async removeFile(filePath: string): Promise<void> {
+    const localPath = this.localPath(filePath);
     // Logic to remove the file from the filesystem goes here
     return new Promise((resolve, reject) => {
       unlink(localPath, (err) => {

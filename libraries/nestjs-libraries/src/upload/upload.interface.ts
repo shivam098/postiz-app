@@ -22,7 +22,9 @@ export interface IUploadProvider {
   // Whether a public URL points at a file of this storage
   isStoredUrl(url: string): boolean;
   // Presigned URLs handed to the media processor, which has no storage
-  // credentials; only cloud storage can mint them
+  // credentials: cloud storage signs them, local storage names the file for the
+  // clipping worker that shares its directory. A download accepts the key or
+  // the public URL of a stored file
   signDownloadUrl?(fileName: string): Promise<string>;
   signUploadUrl?(fileName: string, contentType: string): Promise<string>;
   // Public URL of a key the media processor wrote through a presigned upload

@@ -71,6 +71,14 @@ export interface ClippingTranscript {
   words: ClippingWord[];
 }
 
+// Speech to text of a file the media service stored, fetched by the
+// transcriber itself from a URL of the storage
+export interface ITranscriber {
+  // the longest video it transcribes in the time the workflow waits for it
+  maxSourceMinutes?: number;
+  transcribeUrl(url: string): Promise<ClippingTranscript>;
+}
+
 export interface ClipJob {
   version: 1;
   type: 'clip';
