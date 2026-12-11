@@ -65,9 +65,23 @@ const SOMETHING_WENT_WRONG =
 @Injectable()
 export class ClippingService {
   private storage = UploadFactory.createStorage();
-  private ingest = UploadFactory.createIngestProcessor();
-  private clipper = UploadFactory.createClipProcessor();
-  private transcriber = UploadFactory.createTranscriber();
+  // made when first needed and not before: clipping depends on the AI key,
+  // which can be one saved in the app, loaded only after the services exist
+  private _ingest?: ReturnType<typeof UploadFactory.createIngestProcessor>;
+  private _clipper?: ReturnType<typeof UploadFactory.createClipProcessor>;
+  private _transcriber?: ReturnType<typeof UploadFactory.createTranscriber>;
+
+  private get ingest() {
+    return (this._ingest ??= UploadFactory.createIngestProcessor());
+  }
+
+  private get clipper() {
+    return (this._clipper ??= UploadFactory.createClipProcessor());
+  }
+
+  private get transcriber() {
+    return (this._transcriber ??= UploadFactory.createTranscriber());
+  }
 
   constructor(
     private _clippingRepository: ClippingRepository,
