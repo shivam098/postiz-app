@@ -23,17 +23,26 @@ import { RequestContext } from '@mastra/core/di';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import {
+  aiFetch,
   aiSettings,
   openaiClient,
 } from '@gitroom/nestjs-libraries/openai/ai.settings';
+import { createOpenAI } from '@ai-sdk/openai';
 
 // built per request, so a different AI provider chosen while the app runs is
 // used by the next message
-const serviceAdapter = () =>
-  new OpenAIAdapter({
-    openai: openaiClient(),
-    model: aiSettings().model,
-  });
+const serviceAdapter = () => {
+  const { apiKey, baseURL, model, isOpenAI } = aiSettings();
+  const adapter = new OpenAIAdapter({ openai: openaiClient(), model });
+  // the runtime's default agent takes this model, which the adapter builds on
+  // the Responses API that only OpenAI serves: other OpenAI-compatible servers
+  // get Chat Completions
+  if (!isOpenAI) {
+    adapter.getLanguageModel = () =>
+      createOpenAI({ apiKey, baseURL, fetch: aiFetch }).chat(model);
+  }
+  return adapter;
+};
 
 export type ChannelsContext = {
   integrations: string;
