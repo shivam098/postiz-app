@@ -22,7 +22,7 @@
 </div>
 
 **Self-host this community fork:** [Start here: setup, readiness check, and your first week of posts](SELF-HOST.md).
-This fork retains the upstream Postiz application and AGPL-3.0 license. Its additions run on your computer alongside Docker; no subscription or fork-specific service is required.
+This fork retains the upstream Postiz application and AGPL-3.0 license. It adds free alternatives to the paid parts, all able to run on your own computer: AI writing with Ollama, GitHub Models or any OpenAI-compatible service; AI pictures and videos from a local generation server; a built-in design editor without a license key; clipping of your own videos into captioned vertical clips; and an in-app setup guide for every network. No subscription or fork-specific service is required.
 
 <p align="center">
   <br />

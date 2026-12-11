@@ -1,6 +1,17 @@
 # Run your own Postiz and plan your first week
 
-This is the full upstream open-source scheduler, not a calendar mockup or a hosted account. The fork adds a local setup helper and a configuration check. The application code is licensed under [AGPL-3.0](LICENSE); anyone may use, modify and share it under that license. You do not need a Postiz subscription for self-hosting. A server, a network's API, a design license or a media-generation service may still cost money.
+This is the full upstream open-source scheduler, not a calendar mockup or a hosted account. The application code is licensed under [AGPL-3.0](LICENSE); anyone may use, modify and share it under that license. You do not need a Postiz subscription for self-hosting. A server or a network's API may still cost money.
+
+This fork adds, all free and on your own computer when you want:
+
+- **AI writing with any provider**, chosen in **Settings → AI provider**: a model on this computer with [Ollama](https://ollama.com), your GitHub Copilot subscription through GitHub Models, OpenAI, or any OpenAI-compatible service, with a switch to turn a model's slow "thinking" off. The AI post generator is offered without billing.
+- **AI pictures and videos from a generation server on this computer** (`LOCAL_STUDIO_URL`), instead of paid image and video services.
+- **A built-in design editor** that needs no license key.
+- **Clipping on this computer**: long videos of your media library become captioned vertical clips (section 4).
+- **A setup guide for every network** in **Settings → Social networks** and **Add Channel**: what you can post, the developer site, the exact callback address to register, and boxes to save the keys without editing files.
+- A setup helper and configuration check for a personal installation.
+
+The fork's features need an app image built from the fork; the official image ignores them (section 1).
 
 ## 1. Start a personal installation
 
@@ -17,6 +28,14 @@ docker compose up -d
 ```
 
 `init` writes `docker-compose.override.yaml` in the checkout. It generates fresh application/database secrets once, pins the upstream `v2.26.3` image by digest (Apple silicon and x86 Linux supported), adds the `clipper` service for clipping on this computer (built and started only when you ask for it, see section 4), and binds published ports to your computer's loopback interface. The override is excluded from Git and Docker build contexts. Keep a private backup. **Do not run init against an existing Postiz database, regenerate its password, or overwrite its override.** Existing users can run `check` against their current Compose project without initializing anything.
+
+**To use the fork's features**, build the app image from your checkout (about 20 minutes, Docker needs about 8 GB of memory for it) and point the override at it:
+
+```sh
+docker buildx build --load -f Dockerfile.dev -t postiz-fork:local --build-arg NEXT_PUBLIC_VERSION=fork .
+```
+
+In `docker-compose.override.yaml`, set `image: postiz-fork:local` under `services.postiz`, then run `docker compose up -d postiz`. The database gets the fork's one extra table by itself when the app starts.
 
 **Open [http://localhost:4007](http://localhost:4007)** and create your local account. This is your server, not `platform.postiz.com`. The first boot may take a few minutes. To distinguish an unready service from a bad login:
 
@@ -41,7 +60,7 @@ Expect HTTP 200 and `{"status":"ok"}`. From the checkout, `docker compose stop` 
 4. When you personally want to send it, choose a future time and **Add to calendar**. Check the browser time zone. Leave the server running.
 5. After the due time, open the card and the destination itself. Confirm the right account, content, time and visibility. A TikTok inbox handoff still needs a person to finish publishing; an unaudited integration can be private.
 
-**For a provider that needs developer credentials:** edit only the private override, under `services.postiz.environment`. For example, LinkedIn uses `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`. These are your developer-app settings, not an end user's password. Register the callback for your actual HTTPS domain as documented by the provider. Run `node var/docker/personal.mjs check`, then `docker compose up -d postiz` to recreate the app with its new environment. Changing `.env` alone does not override literal values in the upstream Compose file.
+**For a provider that needs developer credentials:** open **Settings → Social networks** (or click the network in **Add Channel**, which shows **Needs setup** until it is ready). Its guide says what you can post there, links to the developer site, shows the exact callback address to register (it differs per network) and has boxes for the keys: paste them and press **Save keys**, then connect. These are your developer-app settings, not an end user's password. A network marked as needing a public address downloads your pictures and videos from the app, so its media posts only work once the app has one (section 5). Keys can also go in the private override, under `services.postiz.environment` (for example `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`): there they win over the app and show as set by the server configuration. After editing the override, run `node var/docker/personal.mjs check`, then `docker compose up -d postiz`. Changing `.env` alone does not override literal values in the upstream Compose file.
 
 ## 3. Use it efficiently every week
 
@@ -63,7 +82,9 @@ Expect HTTP 200 and `{"status":"ok"}`. From the checkout, `docker compose stop` 
 | Social publishing and insights | Authorize your own accounts. Many providers require developer apps, scopes, quotas or review. Account/post analytics and allowed media differ by provider. [Rules by channel](https://docs.postiz.com/general/platforms/overview) |
 | API, CLI and agent clients | Start at **Settings → Developers**. Point the client at **your** server, not the Cloud default. Start by listing channels or creating a draft; confirm it appears in the calendar before automating schedules. Keep the workspace key private. [API](https://docs.postiz.com/public-api/introduction) · [CLI](https://docs.postiz.com/cli/introduction) · [MCP](https://docs.postiz.com/mcp/setup) |
 | RSS, callbacks and engagement rules | Use **Settings → Auto Post** to bring feed items in as drafts. Use **Webhooks → Send Test** before relying on a callback. Plugs and comment-triggered actions are limited to supported providers and permissions. |
-| AI text, image/video, visual editor | Bring the model/generator keys required for the chosen feature. The visual design editor is built in and needs no license key; its AI image panel uses the image generator. Having a key configured is not proof of available credit or entitlement. [Configuration](https://docs.postiz.com/self-host/configuration/reference) |
+| AI writing | **Settings → AI provider.** *Free AI on this computer:* install [Ollama](https://ollama.com), run `ollama pull qwen3.6:35b` (23 GB; any chat model works, smaller ones answer faster), choose the option and press **Save**, then **Test**. Leave **Thinking before answering** off: a thinking model otherwise spends about a minute before each answer. *Your GitHub Copilot subscription:* create a fine-grained token with the **Models: read** permission, paste it, **Load models** and pick one. *OpenAI or another compatible service:* paste its key. It applies straight away to writing, the assistants, the post generator and Auto Post. |
+| AI pictures and videos | *On this computer:* a generation server that answers `/api/generate` and `/api/jobs/:id`, set with `LOCAL_STUDIO_URL` (from the container, `http://host.docker.internal:<port>`) and `AI_IMAGE_PROVIDER: "local-studio"` in the override; pictures then come from it, and videos get a **Local studio** generator that runs in the background and adds the clip to the media library when it is done. A picture takes minutes, a video can take an hour. *Paid:* OpenAI image models with an OpenAI key. |
+| Visual design editor | Built in and free: sizes, backgrounds, text, images, shapes, layers and AI pictures, exported as a PNG to the post. |
 | Long-video clipping | Free on this computer for videos of your media library: the `clipper` service and an AI model (below). The hosted route for YouTube links needs R2, RunPod media workers, Deepgram and Oxylabs. Clips can become drafts. Core scheduling does not require any of it. Use media you have rights to process. [Clipping setup](https://docs.postiz.com/self-host/configuration/clipping) |
 | Teams and email | Add members in Settings; use a shareable team invitation or configure SMTP/Resend for mail. A team invite, a client connect link and a post preview link do different things. |
 
@@ -108,7 +129,9 @@ Transcribing takes about a third of the video's length on a laptop processor, an
 
 Use an always-on server and HTTPS for remote access, OAuth and providers that fetch your media. The generated profile is intentionally local. For a [Caddy reverse proxy](https://docs.postiz.com/self-host/reverse-proxies/caddy) running on the Docker host, use **`reverse_proxy 127.0.0.1:4007`**; `5000` is the container port. Set `MAIN_URL` and `FRONTEND_URL` to your public HTTPS origin and `NEXT_PUBLIC_BACKEND_URL` to that origin plus `/api`. Keep internal services private and leave `NOT_SECURED` unset.
 
-Publishing free software does not require opening your own server to new signups. The upstream Compose file allows registration. Before exposing your deployment, decide who may register and incur vendor costs: for a personal server, create your account locally and set `DISABLE_REGISTRATION: "true"` under `postiz.environment` if you do not want further public signups. Recreate the app after editing. Review the [token-storage options](https://docs.postiz.com/self-host/configuration/token-encryption) before connecting production accounts.
+**A free public address for a computer at home, with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel):** install Tailscale, sign in, then run `tailscale funnel --bg 4007` and approve Funnel in the page it links to. It prints your address, for example `https://my-mac.tailnet-name.ts.net`. Put that address in `MAIN_URL` and `FRONTEND_URL` and add `/api` for `NEXT_PUBLIC_BACKEND_URL` in the override, run `docker compose up -d postiz`, and from then on open the app at that address instead of localhost. The callback addresses in the setup guides change with it, so register those. It works while the computer is awake; `tailscale funnel --https=443 off` takes it down.
+
+Publishing free software does not require opening your own server to new signups. The upstream Compose file allows registration. Before exposing your deployment, decide who may register and incur vendor costs: for a personal server, create your account locally and set `DISABLE_REGISTRATION: "true"` under `postiz.environment` if you do not want further public signups. Recreate the app after editing. In this fork the AI provider and the network keys saved in the app belong to the whole installation: the admin of any account can change them. Review the [token-storage options](https://docs.postiz.com/self-host/configuration/token-encryption) before connecting production accounts.
 
 Back up the private override, application database, media, and Temporal persistence. Restore to a separate instance with delivery paused before trusting a backup. The app image is deliberately pinned: review a new upstream version and its migrations, test it on a copy, then update the digest deliberately. Pulling `latest` is not an upgrade plan. The fork does not grant Postiz Cloud's provider approvals, commercial support, mobile distribution rights or third-party licenses.
 
