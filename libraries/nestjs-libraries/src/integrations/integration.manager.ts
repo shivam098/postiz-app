@@ -166,7 +166,8 @@ export class IntegrationManager {
           publicUrl: !!p.guide?.publicUrl,
           callbackUrl:
             keys.length && p.guide?.callback !== false
-              ? `${process.env.FRONTEND_URL}/integrations/social/${p.identifier}`
+              ? p.redirectUri?.() ||
+                `${process.env.FRONTEND_URL}/integrations/social/${p.identifier}`
               : undefined,
           ready: p.isSetUp
             ? p.isSetUp()

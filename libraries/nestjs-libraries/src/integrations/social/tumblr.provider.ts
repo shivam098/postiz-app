@@ -508,7 +508,7 @@ export class TumblrProvider extends SocialAbstract implements SocialProvider {
     }
   }
 
-  private redirectUri() {
+  redirectUri() {
     return `${process.env.FRONTEND_URL}/integrations/social/tumblr`;
   }
 

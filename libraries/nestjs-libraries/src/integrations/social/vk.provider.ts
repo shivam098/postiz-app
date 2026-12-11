@@ -86,6 +86,16 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
+  // Where the platform sends people back after they sign in. The setup
+  // guide shows this exact address to register
+  redirectUri() {
+    return `${
+      process?.env.FRONTEND_URL?.indexOf('https') == -1
+        ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
+        : `${process?.env.FRONTEND_URL}`
+    }/integrations/social/vk`;
+  }
+
   async generateAuthUrl() {
     const state = makeSecureId(32);
     const codeVerifier = randomBytes(64).toString('base64url');
@@ -104,13 +114,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
         `&client_id=${process.env.VK_ID}` +
         `&code_challenge_method=S256` +
         `&code_challenge=${challenge}` +
-        `&redirect_uri=${encodeURIComponent(
-          `${
-            process?.env.FRONTEND_URL?.indexOf('https') == -1
-              ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-              : `${process?.env.FRONTEND_URL}`
-          }/integrations/social/vk`
-        )}` +
+        `&redirect_uri=${encodeURIComponent(this.redirectUri())}` +
         `&state=${state}` +
         `&scope=${encodeURIComponent(this.scopes.join(' '))}`,
       codeVerifier,
@@ -131,14 +135,7 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
     formData.append('code_verifier', params.codeVerifier);
     formData.append('device_id', device_id);
     formData.append('code', code);
-    formData.append(
-      'redirect_uri',
-      `${
-        process?.env.FRONTEND_URL?.indexOf('https') == -1
-          ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-          : `${process?.env.FRONTEND_URL}`
-      }/integrations/social/vk`
-    );
+    formData.append('redirect_uri', this.redirectUri());
 
     const { access_token, scope, refresh_token, expires_in } = await (
       await this.fetch('https://id.vk.ru/oauth2/auth', {

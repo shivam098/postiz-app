@@ -72,7 +72,7 @@ export class TiktokBusinessProvider
   // The TikTok developer portal only accepts redirect URLs that end with "/"
   // for Business apps, so the trailing slash here is not cosmetic - the
   // redirect_uri sent on the token exchange must match the registered one.
-  private redirectUri() {
+  redirectUri() {
     return `${
       process?.env?.FRONTEND_URL?.indexOf('https') === -1
         ? 'https://redirectmeto.com/'

@@ -463,6 +463,14 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     };
   }
 
+  // Where the platform sends people back after they sign in. The setup
+  // guide shows this exact address to register
+  redirectUri() {
+    return `${
+      process.env.X_URL || process.env.FRONTEND_URL
+    }/integrations/social/x`;
+  }
+
   async generateAuthUrl() {
     const client = new TwitterApi({
       appKey: process.env.X_API_KEY!,
@@ -470,8 +478,7 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     });
     const { url, oauth_token, oauth_token_secret } =
       await client.generateAuthLink(
-        (process.env.X_URL || process.env.FRONTEND_URL) +
-          `/integrations/social/x`,
+        this.redirectUri(),
         {
           authAccessType: 'write',
           linkMode: 'authenticate',

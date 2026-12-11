@@ -214,6 +214,9 @@ export interface SocialProvider
   // Whether the developer app is set, for the platforms that accept more than
   // one set of keys; the keys of the guide otherwise
   isSetUp?(): boolean;
+  // The sign-in callback address, for the platforms that don't use
+  // FRONTEND_URL/integrations/social/<identifier> as it is
+  redirectUri?(): string;
   refreshWait?: boolean;
   // A token rejected by finalizePost means its mutation did not run (it makes
   // one mutating call): the post activity then refreshes the token and repeats

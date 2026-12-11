@@ -136,19 +136,23 @@ export class InstagramStandaloneProvider
     };
   }
 
+  // Where the platform sends people back after they sign in. The setup
+  // guide shows this exact address to register
+  redirectUri() {
+    return `${
+      process?.env.FRONTEND_URL?.indexOf('https') == -1
+        ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
+        : `${process?.env.FRONTEND_URL}`
+    }/integrations/social/instagram-standalone`;
+  }
+
   async generateAuthUrl() {
     const state = makeSecureId(6);
     return {
       url:
         `https://www.instagram.com/oauth/authorize?enable_fb_login=0&client_id=${
           process.env.INSTAGRAM_APP_ID
-        }&redirect_uri=${encodeURIComponent(
-          `${
-            process?.env.FRONTEND_URL?.indexOf('https') == -1
-              ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-              : `${process?.env.FRONTEND_URL}`
-          }/integrations/social/instagram-standalone`
-        )}&response_type=code&scope=${encodeURIComponent(
+        }&redirect_uri=${encodeURIComponent(this.redirectUri())}&response_type=code&scope=${encodeURIComponent(
           requestedScopes(this).join(',')
         )}` + `&state=${state}`,
       codeVerifier: makeSecureId(10),
@@ -165,14 +169,7 @@ export class InstagramStandaloneProvider
     formData.append('client_id', process.env.INSTAGRAM_APP_ID!);
     formData.append('client_secret', process.env.INSTAGRAM_APP_SECRET!);
     formData.append('grant_type', 'authorization_code');
-    formData.append(
-      'redirect_uri',
-      `${
-        process?.env.FRONTEND_URL?.indexOf('https') == -1
-          ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-          : `${process?.env.FRONTEND_URL}`
-      }/integrations/social/instagram-standalone`
-    );
+    formData.append('redirect_uri', this.redirectUri());
     formData.append('code', params.code);
 
     const getAccessToken = await (

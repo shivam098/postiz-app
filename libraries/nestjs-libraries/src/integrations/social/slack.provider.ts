@@ -73,19 +73,23 @@ export class SlackProvider extends SocialAbstract implements SocialProvider {
       username: '',
     };
   }
+  // Where the platform sends people back after they sign in. The setup
+  // guide shows this exact address to register
+  redirectUri() {
+    return `${
+      process?.env?.FRONTEND_URL?.indexOf('https') === -1
+        ? 'https://redirectmeto.com/'
+        : ''
+    }${process?.env?.FRONTEND_URL}/integrations/social/slack`;
+  }
+
   async generateAuthUrl() {
     const state = makeSecureId(6);
 
     return {
       url: `https://slack.com/oauth/v2/authorize?client_id=${
         process.env.SLACK_ID
-      }&redirect_uri=${encodeURIComponent(
-        `${
-          process?.env?.FRONTEND_URL?.indexOf('https') === -1
-            ? 'https://redirectmeto.com/'
-            : ''
-        }${process?.env?.FRONTEND_URL}/integrations/social/slack`
-      )}&scope=channels:read,chat:write,users:read,channels:join,chat:write.customize&state=${state}`,
+      }&redirect_uri=${encodeURIComponent(this.redirectUri())}&scope=channels:read,chat:write,users:read,channels:join,chat:write.customize&state=${state}`,
       codeVerifier: makeSecureId(10),
       state,
     };
@@ -106,11 +110,7 @@ export class SlackProvider extends SocialAbstract implements SocialProvider {
           client_id: process.env.SLACK_ID!,
           client_secret: process.env.SLACK_SECRET!,
           code: params.code,
-          redirect_uri: `${
-            process?.env?.FRONTEND_URL?.indexOf('https') === -1
-              ? 'https://redirectmeto.com/'
-              : ''
-          }${process?.env?.FRONTEND_URL}/integrations/social/slack${
+          redirect_uri: `${this.redirectUri()}${
             params.refresh ? `?refresh=${params.refresh}` : ''
           }`,
         }),
