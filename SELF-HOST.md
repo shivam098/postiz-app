@@ -11,7 +11,7 @@ This fork adds, all free and on your own computer when you want:
 - **A setup guide for every network** in **Settings → Social networks** and **Add Channel**: what you can post, the developer site, the exact callback address to register, and boxes to save the keys without editing files.
 - A setup helper and configuration check for a personal installation.
 
-The fork's features need an app image built from the fork; the official image ignores them (section 1).
+The setup helper installs this fork's published app image, which has all of them; the official Postiz image has none (section 1).
 
 ## 1. Start a personal installation
 
@@ -27,9 +27,9 @@ node var/docker/personal.mjs check
 docker compose up -d
 ```
 
-`init` writes `docker-compose.override.yaml` in the checkout. It generates fresh application/database secrets once, pins the upstream `v2.26.3` image by digest (Apple silicon and x86 Linux supported), adds the `clipper` service for clipping on this computer (built and started only when you ask for it, see section 4), and binds published ports to your computer's loopback interface. The override is excluded from Git and Docker build contexts. Keep a private backup. **Do not run init against an existing Postiz database, regenerate its password, or overwrite its override.** Existing users can run `check` against their current Compose project without initializing anything.
+`init` writes `docker-compose.override.yaml` in the checkout. It generates fresh application/database secrets once, pins this fork's published image (`ghcr.io/shivam098/postiz-app:v2.26.3-free.1`, built from Postiz v2.26.3) by digest (Apple silicon and x86 Linux supported), adds the `clipper` service for clipping on this computer (built and started only when you ask for it, see section 4), and binds published ports to your computer's loopback interface. The override is excluded from Git and Docker build contexts. Keep a private backup. **Do not run init against an existing Postiz database, regenerate its password, or overwrite its override.** Existing users can run `check` against their current Compose project without initializing anything.
 
-**To use the fork's features**, build the app image from your checkout (about 20 minutes, Docker needs about 8 GB of memory for it) and point the override at it:
+**To build the app image yourself** instead, for example after changing the code (about 20 minutes, Docker needs about 8 GB of memory for it), build it from your checkout and point the override at it:
 
 ```sh
 docker buildx build --load -f Dockerfile.dev -t postiz-fork:local --build-arg NEXT_PUBLIC_VERSION=fork .
@@ -98,7 +98,7 @@ COMPOSE_FILE=your-compose.yaml node var/docker/personal.mjs check
 
 Clipping turns a long video of your media library into short vertical clips (1080x1920) with word-by-word captions. Everything runs here: the `clipper` service cuts and captions with ffmpeg and transcribes with faster-whisper, and your AI model picks the moments. No RunPod, Deepgram, Oxylabs or R2 account is used, and YouTube links are never downloaded: upload the videos you have rights to.
 
-1. It needs an app image built from this fork (the pinned upstream image ignores the clipper) and an AI model: `OPENAI_API_KEY`, or a model on this computer through `OPENAI_BASE_URL` (see `.env.example`).
+1. It needs this fork's app image (what `init` installs; the official image ignores the clipper) and an AI model: `OPENAI_API_KEY`, or a model on this computer through `OPENAI_BASE_URL` (see `.env.example`).
 2. A new `init` writes the `clipper` service and the five settings that point the app at it. For an existing installation, add them to your override:
 
 ```yaml

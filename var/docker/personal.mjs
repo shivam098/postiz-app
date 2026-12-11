@@ -23,7 +23,9 @@ function init() {
 # Every part restarts by itself when Docker starts again (after a reboot).
 services:
   postiz:
-    image: ghcr.io/gitroomhq/postiz-app:v2.26.3@sha256:9c7dfad239f36f2c0af65978c6849d1f20a9b7960d74c0f74cb347e3b8566f92
+    # this fork's published build of Postiz v2.26.3; the official image
+    # (ghcr.io/gitroomhq/postiz-app) has none of the fork's features
+    image: ghcr.io/shivam098/postiz-app:v2.26.3-free.1@sha256:c6351dcbd304d7f19827b191cabb5a16b72812a3e553679ef65b3b892a057c6e
     restart: unless-stopped
     ports: !override ["127.0.0.1:4007:5000"]
     environment:
