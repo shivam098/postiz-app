@@ -24,6 +24,7 @@ import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/
 import { IntegrationNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.name.dto';
 import { CustomerNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.name.dto';
 import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
+import { ChannelKeysDto } from '@gitroom/nestjs-libraries/dtos/integrations/channel.keys.dto';
 import {
   Disconnect,
   RefreshToken,
@@ -84,6 +85,22 @@ export class IntegrationsController {
   @Get('/customers')
   getCustomers(@GetOrgFromRequest() org: Organization) {
     return this._integrationService.customers(org.id);
+  }
+
+  // What each channel can post and whether its developer app is set up
+  @Get('/setup')
+  getChannelGuides() {
+    return this._integrationService.getChannelGuides();
+  }
+
+  // The keys apply to the whole installation, so only admins can save them
+  @Put('/setup/:identifier')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  saveChannelKeys(
+    @Param('identifier') identifier: string,
+    @Body() body: ChannelKeysDto
+  ) {
+    return this._integrationService.saveChannelKeys(identifier, body.values);
   }
 
   @Put('/customers/:id')

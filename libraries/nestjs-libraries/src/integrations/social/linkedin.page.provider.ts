@@ -27,6 +27,16 @@ export class LinkedinPageProvider
 {
   override identifier = 'linkedin-page';
   override name = 'LinkedIn Page';
+  override guide = {
+    summary:
+      'Posts on a company Page you manage, with text, images, one video, or an image carousel. Page and post statistics.',
+    keys: [
+      { name: 'LINKEDIN_CLIENT_ID', label: 'Client ID' },
+      { name: 'LINKEDIN_CLIENT_SECRET', label: 'Primary Client Secret', secret: true },
+    ],
+    portal: 'https://www.linkedin.com/developers/apps',
+    docs: 'linkedin-page',
+  };
   override isBetweenSteps = true;
   multiAdd = true;
   pageRequiredToPost = true;

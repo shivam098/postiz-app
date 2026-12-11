@@ -36,6 +36,17 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 10; // Mastodon limits are per user, not per app
   identifier = 'mastodon';
   name = 'Mastodon';
+  guide = {
+    summary:
+      'Posts and threads with text, images or a video on your Mastodon server. Post statistics.',
+    keys: [
+      { name: 'MASTODON_URL', label: 'Server address, for example https://mastodon.social', optional: true },
+      { name: 'MASTODON_CLIENT_ID', label: 'Client key' },
+      { name: 'MASTODON_CLIENT_SECRET', label: 'Client secret', secret: true },
+    ],
+    portal: 'https://mastodon.social/settings/applications',
+    docs: 'mastodon',
+  };
   isBetweenSteps = false;
   scopes = ['write:statuses', 'profile', 'write:media'];
   editor = 'normal' as const;

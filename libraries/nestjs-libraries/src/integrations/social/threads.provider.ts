@@ -27,6 +27,17 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   identifier = 'threads';
   name = 'Threads';
+  guide = {
+    summary:
+      'Posts and threads with text, images or a video. Account and post statistics.',
+    keys: [
+      { name: 'THREADS_APP_ID', label: 'Threads App ID' },
+      { name: 'THREADS_APP_SECRET', label: 'Threads App secret', secret: true },
+    ],
+    portal: 'https://developers.facebook.com/apps',
+    docs: 'threads',
+    publicUrl: true,
+  };
   isBetweenSteps = false;
   scopes = [
     'threads_basic',

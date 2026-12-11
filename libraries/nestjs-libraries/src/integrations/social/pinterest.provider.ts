@@ -54,6 +54,17 @@ export class PinterestProvider
 {
   identifier = 'pinterest';
   name = 'Pinterest';
+  guide = {
+    summary:
+      'Pins with up to five images, or a video with a cover image, on the board you pick. Account and pin statistics.',
+    keys: [
+      { name: 'PINTEREST_CLIENT_ID', label: 'App ID' },
+      { name: 'PINTEREST_CLIENT_SECRET', label: 'App secret key', secret: true },
+    ],
+    portal: 'https://developers.pinterest.com/apps/',
+    docs: 'pinterest',
+    publicUrl: true,
+  };
   isBetweenSteps = false;
   scopes = [
     'boards:read',

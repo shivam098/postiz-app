@@ -18,6 +18,16 @@ export class DiscordProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5; // Discord has generous rate limits for webhook posting
   identifier = 'discord';
   name = 'Discord';
+  guide = {
+    summary: 'Messages in the server channel you pick, posted by your bot.',
+    keys: [
+      { name: 'DISCORD_CLIENT_ID', label: 'Client ID' },
+      { name: 'DISCORD_CLIENT_SECRET', label: 'Client Secret', secret: true },
+      { name: 'DISCORD_BOT_TOKEN_ID', label: 'Bot token', secret: true },
+    ],
+    portal: 'https://discord.com/developers/applications',
+    docs: 'discord',
+  };
   isBetweenSteps = false;
   editor = 'markdown' as const;
   scopes = ['identify', 'guilds'];

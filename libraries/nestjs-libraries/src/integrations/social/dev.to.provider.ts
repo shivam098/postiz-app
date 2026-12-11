@@ -16,6 +16,10 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Dev.to has moderate publishing limits
   identifier = 'devto';
   name = 'Dev.to';
+  guide = {
+    summary:
+      'Articles with a title, cover image and canonical link. Post statistics. Connect with your DEV API key, there is nothing to register.',
+  };
   isBetweenSteps = false;
   editor = 'markdown' as const;
   scopes = [] as string[];

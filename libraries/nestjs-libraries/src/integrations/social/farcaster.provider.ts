@@ -45,6 +45,19 @@ export class FarcasterProvider
 {
   identifier = 'wrapcast';
   name = 'Farcaster';
+  guide = {
+    summary:
+      'Casts with text and images, to your feed or to Farcaster channels. Post statistics.',
+    keys: [
+      { name: 'NEYNAR_CLIENT_ID', label: 'Neynar client ID' },
+      { name: 'NEYNAR_SECRET_KEY', label: 'Neynar API key', secret: true },
+      { name: 'NEYNAR_APP_FID', label: 'App FID', optional: true },
+      { name: 'NEYNAR_APP_MNEMONIC', label: 'App mnemonic', secret: true, optional: true },
+    ],
+    portal: 'https://dev.neynar.com',
+    docs: 'farcaster',
+    callback: false,
+  };
   isBetweenSteps = false;
   isWeb3 = true;
   scopes = [] as string[];

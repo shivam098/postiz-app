@@ -22,6 +22,13 @@ export class VkProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5; // VK limits are per user token
   identifier = 'vk';
   name = 'VK';
+  guide = {
+    summary: 'Posts on your VK wall or community. Post statistics.',
+    keys: [
+      { name: 'VK_ID', label: 'App ID' },
+    ],
+    portal: 'https://id.vk.com/about/business/go',
+  };
   isBetweenSteps = false;
   scopes = [
     'vkid.personal_info',

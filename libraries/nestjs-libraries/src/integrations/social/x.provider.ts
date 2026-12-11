@@ -75,6 +75,16 @@ type XPendingData = {
 export class XProvider extends SocialAbstract implements SocialProvider {
   identifier = 'x';
   name = 'X';
+  guide = {
+    summary:
+      'Posts and threads with text, up to 4 images or 1 video, and long articles on accounts that allow them. Account and post statistics.',
+    keys: [
+      { name: 'X_API_KEY', label: 'API Key' },
+      { name: 'X_API_SECRET', label: 'API Key Secret', secret: true },
+    ],
+    portal: 'https://developer.x.com/en/portal/dashboard',
+    docs: 'x-twitter',
+  };
   isBetweenSteps = false;
   scopes = [] as string[];
   // X rate limits are per user (300 posts / 3 hours), not per app, so the cap

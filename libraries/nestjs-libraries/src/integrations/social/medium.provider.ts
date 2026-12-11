@@ -15,6 +15,10 @@ export class MediumProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Medium has lenient publishing limits
   identifier = 'medium';
   name = 'Medium';
+  guide = {
+    summary:
+      'Articles with a title and canonical link. Connect with your Medium integration token, there is nothing to register.',
+  };
   isBetweenSteps = false;
   scopes = [] as string[];
   editor = 'markdown' as const;

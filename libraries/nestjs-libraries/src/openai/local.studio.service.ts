@@ -253,9 +253,8 @@ export class LocalStudioService {
       (await this.json<StudioCatalog>('/api/catalog')).video.find(
         (p) => p.id === model
       )?.kind || '';
-    const [width, height, steps, seconds] = (
-      VIDEO_PRESETS[kind] || VIDEO_PRESETS.default
-    )[params.quality];
+    const [width, height, steps, seconds] = (VIDEO_PRESETS[kind] ||
+      VIDEO_PRESETS.default)[params.quality];
 
     const video = await this.run(
       {

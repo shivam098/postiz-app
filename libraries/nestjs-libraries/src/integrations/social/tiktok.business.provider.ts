@@ -38,6 +38,17 @@ export class TiktokBusinessProvider
 {
   identifier = 'tiktok-business';
   name = 'TikTok';
+  guide = {
+    summary:
+      'Videos or photo posts on a TikTok business account. Account and video statistics.',
+    keys: [
+      { name: 'TIKTOK_BUSINESS_CLIENT_ID', label: 'App ID' },
+      { name: 'TIKTOK_BUSINESS_CLIENT_SECRET', label: 'Secret', secret: true },
+    ],
+    portal: 'https://business-api.tiktok.com/portal',
+    docs: 'tiktok',
+    publicUrl: true,
+  };
   isBetweenSteps = false;
   convertToJPEG = true;
   scopes = [

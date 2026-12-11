@@ -64,6 +64,16 @@ type LinkedinPendingData = {
 export class LinkedinProvider extends SocialAbstract implements SocialProvider {
   identifier = 'linkedin';
   name = 'LinkedIn';
+  guide = {
+    summary:
+      'Posts on your personal profile with text, images, one video, or an image carousel. Comments are text only.',
+    keys: [
+      { name: 'LINKEDIN_CLIENT_ID', label: 'Client ID' },
+      { name: 'LINKEDIN_CLIENT_SECRET', label: 'Primary Client Secret', secret: true },
+    ],
+    portal: 'https://www.linkedin.com/developers/apps',
+    docs: 'linkedin',
+  };
   oneTimeToken = true;
 
   isBetweenSteps = false;

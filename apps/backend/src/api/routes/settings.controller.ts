@@ -19,12 +19,15 @@ import { UpdateTeamMemberRoleDto } from '@gitroom/nestjs-libraries/dtos/settings
 import { ShortlinkPreferenceDto } from '@gitroom/nestjs-libraries/dtos/settings/shortlink-preference.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import { InstanceSettingsService } from '@gitroom/nestjs-libraries/database/prisma/instance-settings/instance.settings.service';
+import { AiSettingsDto } from '@gitroom/nestjs-libraries/dtos/settings/ai.settings.dto';
 
 @ApiTags('Settings')
 @Controller('/settings')
 export class SettingsController {
   constructor(
-    private _organizationService: OrganizationService
+    private _organizationService: OrganizationService,
+    private _instanceSettingsService: InstanceSettingsService
   ) {}
 
   @Get('/team')
@@ -106,5 +109,31 @@ export class SettingsController {
       org.id,
       body.shortlink
     );
+  }
+
+  // The AI the app writes with: OpenAI, a model on this computer, GitHub
+  // Models... It applies to the whole installation, so only admins change it
+  @Get('/ai')
+  getAiProvider() {
+    return this._instanceSettingsService.getAiProvider();
+  }
+
+  @Put('/ai')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  async saveAiProvider(@Body() body: AiSettingsDto) {
+    await this._instanceSettingsService.saveAiProvider(body);
+    return this._instanceSettingsService.getAiProvider();
+  }
+
+  @Post('/ai/test')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  testAiProvider() {
+    return this._instanceSettingsService.testAiProvider();
+  }
+
+  @Get('/ai/models')
+  @CheckPolicies([AuthorizationActions.Create, Sections.ADMIN])
+  listAiModels() {
+    return this._instanceSettingsService.listAiModels();
   }
 }

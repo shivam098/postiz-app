@@ -21,6 +21,15 @@ export class DribbbleProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Dribbble has moderate API limits
   identifier = 'dribbble';
   name = 'Dribbble';
+  guide = {
+    summary: 'Shots with one image of exactly 400x300 or 800x600 pixels.',
+    keys: [
+      { name: 'DRIBBBLE_CLIENT_ID', label: 'Client ID' },
+      { name: 'DRIBBBLE_CLIENT_SECRET', label: 'Client Secret', secret: true },
+    ],
+    portal: 'https://dribbble.com/account/applications',
+    docs: 'dribbble',
+  };
   isBetweenSteps = false;
   scopes = ['public', 'upload'];
   editor = 'normal' as const;

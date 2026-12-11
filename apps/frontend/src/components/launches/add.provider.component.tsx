@@ -20,6 +20,11 @@ import clsx from 'clsx';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
 import copy from 'copy-to-clipboard';
 import { capitalize } from 'lodash';
+import {
+  ChannelGuide,
+  ChannelSetupGuide,
+  useChannelGuides,
+} from '@gitroom/frontend/components/settings/channel.setup.component';
 const resolver = classValidatorResolver(ApiKeyDto);
 
 export const useAddProvider = (update?: () => void, invite?: boolean) => {
@@ -517,6 +522,7 @@ export const AddProviderComponent: FC<{
   const router = useRouter();
   const fetch = useFetch();
   const modal = useModals();
+  const { data: guides } = useChannelGuides();
   const getSocialLink = useCallback(
     (
         invite: boolean,
@@ -561,7 +567,9 @@ export const AddProviderComponent: FC<{
               >
                 <Web3Providers
                   onComplete={(code, newState) => {
-                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(code)}&state=${newState}${
+                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(
+                      code
+                    )}&state=${newState}${
                       onboarding ? '&onboarding=true' : ''
                     }`;
                   }}
@@ -703,6 +711,39 @@ export const AddProviderComponent: FC<{
 
   const t = useT();
 
+  // A platform whose developer app is missing can't be connected yet: its
+  // setup guide opens instead, and continues to the connection once it is set
+  const connectOrGuide = useCallback(
+    (item: (typeof social)[number], guide?: ChannelGuide) => () => {
+      const connect = getSocialLink(
+        props.invite,
+        item.identifier,
+        item.isExternal,
+        item.isWeb3,
+        item.isChromeExtension,
+        item.customFields
+      );
+      if (!guide || guide.ready) {
+        return connect();
+      }
+
+      modal.openModal({
+        title: `${t('set_up', 'Set up')} ${item.name}`,
+        withCloseButton: true,
+        children: (
+          <ChannelSetupGuide
+            guide={guide}
+            onConnect={() => {
+              modal.closeAll();
+              connect();
+            }}
+          />
+        ),
+      });
+    },
+    [getSocialLink, props.invite]
+  );
+
   return (
     <div className="w-full flex flex-col gap-[20px] rounded-[4px] relative]">
       <div className="flex flex-col">
@@ -727,65 +768,70 @@ export const AddProviderComponent: FC<{
                 !item.customFields
               );
             })
-            .map((item) => (
-              <div
-                key={item.identifier}
-                onClick={getSocialLink(
-                  props.invite,
-                  item.identifier,
-                  item.isExternal,
-                  item.isWeb3,
-                  item.isChromeExtension,
-                  item.customFields
-                )}
-                {...(!!item.toolTip
-                  ? {
-                      'data-tooltip-id': 'tooltip',
-                      'data-tooltip-content': item.toolTip,
-                    }
-                  : {})}
-                className={clsx(
-                  isMobile
-                    ? 'flex-row h-[72px] p-[16px]'
-                    : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
-                  'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer'
-                )}
-              >
-                <div>
-                  <PlatformIcon
-                    identifier={item.identifier}
-                    size={32}
-                    iconClassName={clsx(
-                      'w-[32px] h-[32px]',
-                      item.identifier !== 'google_my_business' && 'rounded-full'
-                    )}
-                  />
-                </div>
+            .map((item) => {
+              const guide = guides?.find?.(
+                (p) => p.identifier === item.identifier
+              );
+              const tip = item.toolTip || guide?.summary;
+              return (
                 <div
+                  key={item.identifier}
+                  onClick={connectOrGuide(item, guide)}
+                  {...(!!tip
+                    ? {
+                        'data-tooltip-id': 'tooltip',
+                        'data-tooltip-content': tip,
+                      }
+                    : {})}
                   className={clsx(
-                    isMobile ? '' : 'whitespace-pre-wrap',
-                    'text-center'
+                    isMobile
+                      ? 'flex-row h-[72px] p-[16px]'
+                      : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
+                    'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer'
                   )}
                 >
-                  {item.name}
-                  {!!item.toolTip && !isMobile && (
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 26 26"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="absolute top-[10px] end-[10px]"
-                    >
-                      <path
-                        d="M13 0C10.4288 0 7.91543 0.762437 5.77759 2.1909C3.63975 3.61935 1.97351 5.64968 0.989572 8.02512C0.0056327 10.4006 -0.251811 13.0144 0.249797 15.5362C0.751405 18.0579 1.98953 20.3743 3.80762 22.1924C5.6257 24.0105 7.94208 25.2486 10.4638 25.7502C12.9856 26.2518 15.5995 25.9944 17.9749 25.0104C20.3503 24.0265 22.3807 22.3603 23.8091 20.2224C25.2376 18.0846 26 15.5712 26 13C25.9964 9.5533 24.6256 6.24882 22.1884 3.81163C19.7512 1.37445 16.4467 0.00363977 13 0ZM13 21C12.7033 21 12.4133 20.912 12.1667 20.7472C11.92 20.5824 11.7277 20.3481 11.6142 20.074C11.5007 19.7999 11.471 19.4983 11.5288 19.2074C11.5867 18.9164 11.7296 18.6491 11.9393 18.4393C12.1491 18.2296 12.4164 18.0867 12.7074 18.0288C12.9983 17.9709 13.2999 18.0007 13.574 18.1142C13.8481 18.2277 14.0824 18.42 14.2472 18.6666C14.412 18.9133 14.5 19.2033 14.5 19.5C14.5 19.8978 14.342 20.2794 14.0607 20.5607C13.7794 20.842 13.3978 21 13 21ZM14 14.91V15C14 15.2652 13.8946 15.5196 13.7071 15.7071C13.5196 15.8946 13.2652 16 13 16C12.7348 16 12.4804 15.8946 12.2929 15.7071C12.1054 15.5196 12 15.2652 12 15V14C12 13.7348 12.1054 13.4804 12.2929 13.2929C12.4804 13.1054 12.7348 13 13 13C14.6538 13 16 11.875 16 10.5C16 9.125 14.6538 8 13 8C11.3463 8 10 9.125 10 10.5V11C10 11.2652 9.89465 11.5196 9.70711 11.7071C9.51958 11.8946 9.26522 12 9.00001 12C8.73479 12 8.48044 11.8946 8.2929 11.7071C8.10536 11.5196 8.00001 11.2652 8.00001 11V10.5C8.00001 8.01875 10.2425 6 13 6C15.7575 6 18 8.01875 18 10.5C18 12.6725 16.28 14.4913 14 14.91Z"
-                        fill="currentColor"
-                      />
-                    </svg>
+                  {!!guide && !guide.ready && (
+                    <div className="absolute top-[6px] start-[6px] text-[10px] leading-[1.4] px-[6px] rounded-full bg-yellow-500/20 text-yellow-500">
+                      {t('needs_setup', 'Needs setup')}
+                    </div>
                   )}
+                  <div>
+                    <PlatformIcon
+                      identifier={item.identifier}
+                      size={32}
+                      iconClassName={clsx(
+                        'w-[32px] h-[32px]',
+                        item.identifier !== 'google_my_business' &&
+                          'rounded-full'
+                      )}
+                    />
+                  </div>
+                  <div
+                    className={clsx(
+                      isMobile ? '' : 'whitespace-pre-wrap',
+                      'text-center'
+                    )}
+                  >
+                    {item.name}
+                    {!!item.toolTip && !isMobile && (
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 26 26"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="absolute top-[10px] end-[10px]"
+                      >
+                        <path
+                          d="M13 0C10.4288 0 7.91543 0.762437 5.77759 2.1909C3.63975 3.61935 1.97351 5.64968 0.989572 8.02512C0.0056327 10.4006 -0.251811 13.0144 0.249797 15.5362C0.751405 18.0579 1.98953 20.3743 3.80762 22.1924C5.6257 24.0105 7.94208 25.2486 10.4638 25.7502C12.9856 26.2518 15.5995 25.9944 17.9749 25.0104C20.3503 24.0265 22.3807 22.3603 23.8091 20.2224C25.2376 18.0846 26 15.5712 26 13C25.9964 9.5533 24.6256 6.24882 22.1884 3.81163C19.7512 1.37445 16.4467 0.00363977 13 0ZM13 21C12.7033 21 12.4133 20.912 12.1667 20.7472C11.92 20.5824 11.7277 20.3481 11.6142 20.074C11.5007 19.7999 11.471 19.4983 11.5288 19.2074C11.5867 18.9164 11.7296 18.6491 11.9393 18.4393C12.1491 18.2296 12.4164 18.0867 12.7074 18.0288C12.9983 17.9709 13.2999 18.0007 13.574 18.1142C13.8481 18.2277 14.0824 18.42 14.2472 18.6666C14.412 18.9133 14.5 19.2033 14.5 19.5C14.5 19.8978 14.342 20.2794 14.0607 20.5607C13.7794 20.842 13.3978 21 13 21ZM14 14.91V15C14 15.2652 13.8946 15.5196 13.7071 15.7071C13.5196 15.8946 13.2652 16 13 16C12.7348 16 12.4804 15.8946 12.2929 15.7071C12.1054 15.5196 12 15.2652 12 15V14C12 13.7348 12.1054 13.4804 12.2929 13.2929C12.4804 13.1054 12.7348 13 13 13C14.6538 13 16 11.875 16 10.5C16 9.125 14.6538 8 13 8C11.3463 8 10 9.125 10 10.5V11C10 11.2652 9.89465 11.5196 9.70711 11.7071C9.51958 11.8946 9.26522 12 9.00001 12C8.73479 12 8.48044 11.8946 8.2929 11.7071C8.10536 11.5196 8.00001 11.2652 8.00001 11V10.5C8.00001 8.01875 10.2425 6 13 6C15.7575 6 18 8.01875 18 10.5C18 12.6725 16.28 14.4913 14 14.91Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
         </div>
       </div>
     </div>

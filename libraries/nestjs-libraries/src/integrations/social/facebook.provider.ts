@@ -70,6 +70,16 @@ const AI_VIDEO_WAIT = 7 * 60 * 1000;
 export class FacebookProvider extends SocialAbstract implements SocialProvider {
   identifier = 'facebook';
   name = 'Facebook Page';
+  guide = {
+    summary:
+      'Posts on a Facebook Page you manage, with text, photos or a video, and Stories. Page and post statistics.',
+    keys: [
+      { name: 'FACEBOOK_APP_ID', label: 'App ID' },
+      { name: 'FACEBOOK_APP_SECRET', label: 'App secret', secret: true },
+    ],
+    portal: 'https://developers.facebook.com/apps',
+    docs: 'facebook',
+  };
   isBetweenSteps = true;
   multiAdd = true;
   pageRequiredToPost = true;

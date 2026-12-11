@@ -36,6 +36,17 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 export class TiktokProvider extends SocialAbstract implements SocialProvider {
   identifier = 'tiktok';
   name = 'Tiktok';
+  guide = {
+    summary:
+      'Videos or photo posts, published directly or sent to your TikTok inbox to finish in the app. TikTok keeps posts private until it approves your app. Account and video statistics.',
+    keys: [
+      { name: 'TIKTOK_CLIENT_ID', label: 'Client key' },
+      { name: 'TIKTOK_CLIENT_SECRET', label: 'Client secret', secret: true },
+    ],
+    portal: 'https://developers.tiktok.com/apps',
+    docs: 'tiktok',
+    publicUrl: true,
+  };
   isBetweenSteps = false;
   convertToJPEG = true;
   scopes = [

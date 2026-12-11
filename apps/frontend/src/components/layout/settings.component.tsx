@@ -27,6 +27,8 @@ import Link from 'next/link';
 import { Webhooks } from '@gitroom/frontend/components/webhooks/webhooks';
 import { Sets } from '@gitroom/frontend/components/sets/sets';
 import { SignaturesComponent } from '@gitroom/frontend/components/settings/signatures.component';
+import { ChannelSetupList } from '@gitroom/frontend/components/settings/channel.setup.component';
+import { AiProviderComponent } from '@gitroom/frontend/components/settings/ai.provider.component';
 import { Autopost } from '@gitroom/frontend/components/autopost/autopost';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
@@ -86,7 +88,10 @@ export const SettingsPopup: FC<{
   const t = useT();
   const list = useMemo(() => {
     const arr = [];
-    arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
+    arr.push({
+      tab: 'global_settings',
+      label: t('global_settings', 'Global Settings'),
+    });
     // Populate tabs based on user permissions
     if (
       user?.tier?.public_api &&
@@ -114,6 +119,13 @@ export const SettingsPopup: FC<{
     arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
     arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
     arr.push({ tab: 'apps', label: t('apps', 'Apps') });
+    if (user?.role !== 'USER') {
+      arr.push({
+        tab: 'networks',
+        label: t('social_networks', 'Social networks'),
+      });
+      arr.push({ tab: 'ai', label: t('ai_provider', 'AI provider') });
+    }
 
     return arr;
   }, [user, isGeneral, showLogout, t]);
@@ -244,6 +256,18 @@ export const SettingsPopup: FC<{
                       user?.role !== 'USER'
                     }
                   />
+                </div>
+              )}
+
+              {tab === 'networks' && user?.role !== 'USER' && (
+                <div>
+                  <ChannelSetupList />
+                </div>
+              )}
+
+              {tab === 'ai' && user?.role !== 'USER' && (
+                <div>
+                  <AiProviderComponent />
                 </div>
               )}
             </div>

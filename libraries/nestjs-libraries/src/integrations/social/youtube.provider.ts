@@ -67,6 +67,16 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 200; // YouTube has strict upload quotas
   identifier = 'youtube';
   name = 'YouTube';
+  guide = {
+    summary:
+      'One video per post, with its title, privacy, tags and thumbnail. Channel and video statistics.',
+    keys: [
+      { name: 'YOUTUBE_CLIENT_ID', label: 'Client ID' },
+      { name: 'YOUTUBE_CLIENT_SECRET', label: 'Client secret', secret: true },
+    ],
+    portal: 'https://console.cloud.google.com/apis/credentials',
+    docs: 'youtube',
+  };
   isBetweenSteps = true;
   // The Analytics API has no lookback limit, so the previous period loads too
   analyticsPreviousPeriod = true;

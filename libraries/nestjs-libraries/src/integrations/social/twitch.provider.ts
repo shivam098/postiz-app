@@ -15,6 +15,14 @@ export class TwitchProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5; // Twitch limits are per user
   identifier = 'twitch';
   name = 'Twitch';
+  guide = {
+    summary: 'Chat messages and announcements in your Twitch channel.',
+    keys: [
+      { name: 'TWITCH_CLIENT_ID', label: 'Client ID' },
+      { name: 'TWITCH_CLIENT_SECRET', label: 'Client Secret', secret: true },
+    ],
+    portal: 'https://dev.twitch.tv/console/apps',
+  };
   isBetweenSteps = false;
   editor = 'normal' as const;
   scopes = ['user:write:chat', 'user:read:chat', 'moderator:manage:announcements'];

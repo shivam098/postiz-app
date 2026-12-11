@@ -43,9 +43,28 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3;
   identifier = 'gmb';
   name = 'Google My Business';
+  guide = {
+    summary:
+      'Updates, events and offers on your Google Business Profile, with at most one image and a call-to-action button. Profile statistics. Can reuse the YouTube keys.',
+    keys: [
+      { name: 'GOOGLE_GMB_CLIENT_ID', label: 'Client ID' },
+      { name: 'GOOGLE_GMB_CLIENT_SECRET', label: 'Client secret', secret: true },
+    ],
+    portal: 'https://console.cloud.google.com/apis/credentials',
+    docs: 'google-my-business',
+  };
   isBetweenSteps = true;
   multiAdd = true;
   pageRequiredToPost = true;
+
+  // the YouTube keys are used when Google Business has none of its own
+  isSetUp() {
+    return (
+      (!!process.env.GOOGLE_GMB_CLIENT_ID &&
+        !!process.env.GOOGLE_GMB_CLIENT_SECRET) ||
+      (!!process.env.YOUTUBE_CLIENT_ID && !!process.env.YOUTUBE_CLIENT_SECRET)
+    );
+  }
   // No previous period yet: Google reports the latest days late and returns
   // them as days without a value, which would read as a drop against a
   // complete previous period. Turn on once a live response confirms how

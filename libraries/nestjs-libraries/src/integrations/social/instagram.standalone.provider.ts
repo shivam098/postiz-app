@@ -37,6 +37,17 @@ export class InstagramStandaloneProvider
 {
   identifier = 'instagram-standalone';
   name = 'Instagram\n(Standalone)';
+  guide = {
+    summary:
+      'Posts, carousels, Reels and Stories on a professional Instagram account, no Facebook Page needed. Every post needs a picture or video. Account and post statistics.',
+    keys: [
+      { name: 'INSTAGRAM_APP_ID', label: 'Instagram App ID' },
+      { name: 'INSTAGRAM_APP_SECRET', label: 'Instagram App secret', secret: true },
+    ],
+    portal: 'https://developers.facebook.com/apps',
+    docs: 'instagram',
+    publicUrl: true,
+  };
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
   isBetweenSteps = false;

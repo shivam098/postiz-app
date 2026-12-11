@@ -59,6 +59,16 @@ export class RedditProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 1; // Reddit has strict rate limits (1 request per second)
   identifier = 'reddit';
   name = 'Reddit';
+  guide = {
+    summary:
+      'Text, link, image or video posts to the subreddits you choose, each with its own title and flair. Post statistics.',
+    keys: [
+      { name: 'REDDIT_CLIENT_ID', label: 'Client ID' },
+      { name: 'REDDIT_CLIENT_SECRET', label: 'Secret', secret: true },
+    ],
+    portal: 'https://www.reddit.com/prefs/apps',
+    docs: 'reddit',
+  };
   isBetweenSteps = false;
   scopes = ['read', 'identity', 'submit', 'flair'];
   editor = 'normal' as const;

@@ -16,6 +16,10 @@ export class MoltbookProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 100; // Moltbook: 100 requests/minute
   identifier = 'moltbook';
   name = 'Moltbook';
+  guide = {
+    summary:
+      'Posts to Moltbook communities. Connect inside the app, there is nothing to register.',
+  };
   dto = MoltbookDto;
   isBetweenSteps = false;
   scopes = [] as string[];

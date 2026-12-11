@@ -23,6 +23,10 @@ export class LemmyProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Lemmy instances typically have moderate limits
   identifier = 'lemmy';
   name = 'Lemmy';
+  guide = {
+    summary:
+      'Posts to the Lemmy communities you pick. Post statistics. Connect with your Lemmy server, username and password, there is nothing to register.',
+  };
   isBetweenSteps = false;
   scopes = [] as string[];
   editor = 'normal' as const;

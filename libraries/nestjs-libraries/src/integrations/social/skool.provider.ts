@@ -17,6 +17,11 @@ import { AuthService } from '@gitroom/helpers/auth/auth.service';
 export class SkoolProvider extends SocialAbstract implements SocialProvider {
   identifier = 'skool';
   name = 'Skool';
+  guide = {
+    summary:
+      'Posts to your Skool groups through the Postiz browser extension, which reuses your Skool login. This may break the terms of Skool.',
+    docs: 'skool',
+  };
   isBetweenSteps = false;
   isChromeExtension = true;
   scopes = [] as string[];

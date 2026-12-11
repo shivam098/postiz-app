@@ -150,6 +150,48 @@ export class IntegrationManager {
     };
   }
 
+  // What each channel can post and what has to be set up before anyone can
+  // connect it. Only says whether a key is set, never its value
+  getChannelGuides(isFromEnvironment: (key: string) => boolean) {
+    return socialIntegrationList
+      .filter((p) => !this.isHiddenProvider(p.identifier))
+      .map((p) => {
+        const keys = p.guide?.keys || [];
+        return {
+          identifier: p.identifier,
+          name: p.name,
+          summary: p.guide?.summary || '',
+          portal: p.guide?.portal,
+          docs: p.guide?.docs,
+          publicUrl: !!p.guide?.publicUrl,
+          callbackUrl:
+            keys.length && p.guide?.callback !== false
+              ? `${process.env.FRONTEND_URL}/integrations/social/${p.identifier}`
+              : undefined,
+          ready: p.isSetUp
+            ? p.isSetUp()
+            : keys.every((key) => key.optional || !!process.env[key.name]),
+          keys: keys.map((key) => ({
+            name: key.name,
+            label: key.label,
+            secret: !!key.secret,
+            optional: !!key.optional,
+            set: !!process.env[key.name],
+            locked: isFromEnvironment(key.name),
+          })),
+        };
+      });
+  }
+
+  // The environment variables the setup guide of a channel may change
+  channelKeys(identifier: string) {
+    return (
+      socialIntegrationList
+        .find((p) => p.identifier === identifier)
+        ?.guide?.keys?.map((key) => key.name) || []
+    );
+  }
+
   getAllTools(): {
     [key: string]: {
       description: string;

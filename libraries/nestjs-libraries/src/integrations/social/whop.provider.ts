@@ -21,6 +21,14 @@ export class WhopProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Whop limits are per token
   identifier = 'whop';
   name = 'Whop';
+  guide = {
+    summary: 'Posts to the experiences of your Whop company.',
+    keys: [
+      { name: 'WHOP_CLIENT_ID', label: 'App ID' },
+    ],
+    portal: 'https://whop.com/dashboard/developer',
+    docs: 'whop',
+  };
   isBetweenSteps = false;
   scopes = ['openid', 'profile', 'email', 'forum:post:create', 'forum:read', 'company:basic:read'];
   refreshCron = false;

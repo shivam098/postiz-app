@@ -22,6 +22,10 @@ export class HashnodeProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Hashnode has lenient publishing limits
   identifier = 'hashnode';
   name = 'Hashnode';
+  guide = {
+    summary:
+      'Articles on your Hashnode blog. Post statistics. Connect with your Hashnode token, there is nothing to register.',
+  };
   isBetweenSteps = false;
   scopes = [] as string[];
   editor = 'markdown' as const;

@@ -20,6 +20,16 @@ export class SlackProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 10; // Slack limits are per workspace
   identifier = 'slack';
   name = 'Slack';
+  guide = {
+    summary: 'Messages in the Slack channel you pick, posted by your app.',
+    keys: [
+      { name: 'SLACK_ID', label: 'Client ID' },
+      { name: 'SLACK_SECRET', label: 'Client Secret', secret: true },
+    ],
+    portal: 'https://api.slack.com/apps',
+    docs: 'slack',
+    publicUrl: true,
+  };
   isBetweenSteps = false;
   editor = 'normal' as const;
   // groups:read is left out on purpose: everyone in the Postiz organization

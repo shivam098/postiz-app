@@ -45,6 +45,17 @@ export class InstagramProvider
 {
   identifier = 'instagram';
   name = 'Instagram\n(Facebook Business)';
+  guide = {
+    summary:
+      'Posts, carousels, Reels and Stories on a professional Instagram account linked to a Facebook Page. Every post needs a picture or video. Account and post statistics.',
+    keys: [
+      { name: 'FACEBOOK_APP_ID', label: 'App ID' },
+      { name: 'FACEBOOK_APP_SECRET', label: 'App secret', secret: true },
+    ],
+    portal: 'https://developers.facebook.com/apps',
+    docs: 'instagram',
+    publicUrl: true,
+  };
   // one Instagram webhook callback per Meta app, for both logins
   automationWebhookGroup = 'instagram';
   isBetweenSteps = true;

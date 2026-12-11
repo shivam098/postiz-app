@@ -193,10 +193,27 @@ export type FetchPageInformationResult = {
   username: string;
 };
 
+// The channel setup guide: what a channel can post and the developer app the
+// person running Postiz registers with the platform before anyone can connect
+// it. Channels connected with the user's own credentials have no keys
+export interface ChannelGuide {
+  summary: string; // what can be posted, in plain words
+  // environment variables of the developer app; optional ones don't block it
+  keys?: { name: string; label: string; secret?: boolean; optional?: boolean }[];
+  portal?: string; // where the developer app is created
+  docs?: string; // page of docs.postiz.com/self-host/providers with every step
+  callback?: boolean; // whether the platform asks for the redirect URL, with keys by default
+  publicUrl?: boolean; // the platform downloads the media from the app, so it needs a public https address
+}
+
 export interface SocialProvider
   extends IAuthenticator,
     ISocialMediaIntegration {
   identifier: string;
+  guide?: ChannelGuide;
+  // Whether the developer app is set, for the platforms that accept more than
+  // one set of keys; the keys of the guide otherwise
+  isSetUp?(): boolean;
   refreshWait?: boolean;
   // A token rejected by finalizePost means its mutation did not run (it makes
   // one mutating call): the post activity then refreshes the token and repeats

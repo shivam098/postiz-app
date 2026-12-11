@@ -16,6 +16,14 @@ export class KickProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3;
   identifier = 'kick';
   name = 'Kick';
+  guide = {
+    summary: 'Messages in the chat of your Kick channel.',
+    keys: [
+      { name: 'KICK_CLIENT_ID', label: 'Client ID' },
+      { name: 'KICK_SECRET', label: 'Client Secret', secret: true },
+    ],
+    portal: 'https://kick.com/settings/developer',
+  };
   isBetweenSteps = false;
   editor = 'normal' as const;
   scopes = ['chat:write', 'user:read', 'channel:read'];

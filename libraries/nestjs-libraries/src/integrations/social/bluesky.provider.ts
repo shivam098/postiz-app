@@ -238,6 +238,11 @@ export class BlueskyProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 6; // Bluesky limits are per account and per IP
   identifier = 'bluesky';
   name = 'Bluesky';
+  guide = {
+    summary:
+      'Posts and threads with text, up to 4 images or 1 video. Post statistics. Connect with your handle and an app password, there is nothing to register.',
+    docs: 'bluesky',
+  };
   toolTip =
     'We don’t currently support two-factor authentication. If it’s enabled on Bluesky, you’ll need to disable it.';
   isBetweenSteps = false;

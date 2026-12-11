@@ -27,6 +27,16 @@ export class TelegramProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 3; // Telegram has moderate bot API limits
   identifier = 'telegram';
   name = 'Telegram';
+  guide = {
+    summary:
+      'Messages with text, images or a video in the chats and channels your bot is added to.',
+    keys: [
+      { name: 'TELEGRAM_TOKEN', label: 'Bot token from BotFather', secret: true },
+    ],
+    portal: 'https://t.me/BotFather',
+    docs: 'telegram',
+    callback: false,
+  };
   isBetweenSteps = false;
   isWeb3 = true;
   scopes = [] as string[];

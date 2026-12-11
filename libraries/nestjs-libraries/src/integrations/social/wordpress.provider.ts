@@ -31,6 +31,10 @@ export class WordpressProvider
 {
   identifier = 'wordpress';
   name = 'WordPress';
+  guide = {
+    summary:
+      'Posts on your WordPress site, with categories, tags and publish status. Connect with your site address and an application password, there is nothing to register.',
+  };
   isBetweenSteps = false;
   editor = 'html' as const;
   scopes = [] as string[];

@@ -35,6 +35,10 @@ import {
   EncryptionService,
   integrationEncryptedFields,
 } from '@gitroom/nestjs-libraries/services/encryption.service';
+import {
+  InstanceSettingsService,
+  isFromEnvironment,
+} from '@gitroom/nestjs-libraries/database/prisma/instance-settings/instance.settings.service';
 
 dayjs.extend(utc);
 
@@ -49,8 +53,34 @@ export class IntegrationService {
     @Inject(forwardRef(() => RefreshIntegrationService))
     private _refreshIntegrationService: RefreshIntegrationService,
     private _temporalService: TemporalService,
-    private _encryptionService: EncryptionService
+    private _encryptionService: EncryptionService,
+    private _instanceSettingsService: InstanceSettingsService
   ) {}
+
+  getChannelGuides() {
+    return this._integrationManager.getChannelGuides(isFromEnvironment);
+  }
+
+  // Only the keys of that channel's developer app can be saved this way, so
+  // the setup guide can't change any other setting of the server
+  async saveChannelKeys(identifier: string, values: Record<string, string>) {
+    const allowed = this._integrationManager.channelKeys(identifier);
+    const entries = Object.entries(values);
+    if (
+      !entries.length ||
+      entries.some(
+        ([key, value]) =>
+          !allowed.includes(key) ||
+          typeof value !== 'string' ||
+          value.length > 4000
+      )
+    ) {
+      throw new HttpException('These keys do not belong to this channel', 400);
+    }
+
+    await this._instanceSettingsService.save(values);
+    return this.getChannelGuides().find((p) => p.identifier === identifier);
+  }
 
   async changeActiveCron(orgId: string) {
     const data = await this._autopostsRepository.getAutoposts(orgId);

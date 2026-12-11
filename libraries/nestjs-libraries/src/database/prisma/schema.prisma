@@ -443,6 +443,15 @@ model Signatures {
   @@index([deletedAt])
 }
 
+// Settings of the whole installation saved from the app: the developer app
+// keys of the social platforms and the AI provider. Every service loads them
+// into its environment; a variable set in the real environment always wins
+model InstanceSettings {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model Comments {
   id             String       @id @default(uuid())
   content        String

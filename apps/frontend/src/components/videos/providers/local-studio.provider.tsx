@@ -61,11 +61,7 @@ const LocalStudioSettings: FC = () => {
           )
         }
       />
-      <Select
-        label="Quality"
-        name="quality"
-        extraForm={{ value: 'standard' }}
-      >
+      <Select label="Quality" name="quality" extraForm={{ value: 'standard' }}>
         <option value="draft">Draft: fastest, for trying an idea</option>
         <option value="standard">Standard</option>
         <option value="high">High: slowest, best looking</option>

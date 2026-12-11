@@ -90,7 +90,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
     const generate = (
       await openaiClient().images.generate({
         prompt,
-        model: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-sunburst',
+        model:
+          process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-sunburst',
         size: isVertical ? '1024x1536' : '1024x1024',
       })
     ).data[0];

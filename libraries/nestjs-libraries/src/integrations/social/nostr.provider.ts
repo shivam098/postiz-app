@@ -30,6 +30,9 @@ export class NostrProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 5;
   identifier = 'nostr';
   name = 'Nostr';
+  guide = {
+    summary: 'Notes signed with your own Nostr key, there is nothing to register.',
+  };
   isBetweenSteps = false;
   scopes = [] as string[];
   editor = 'normal' as const;
