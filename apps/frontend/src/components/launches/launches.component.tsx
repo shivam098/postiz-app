@@ -725,9 +725,9 @@ export const LaunchesComponent = () => {
               <AddProviderButton update={() => update(true)} />
               <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
                 {sortedIntegrations?.length > 0 && <NewPost />}
-                {sortedIntegrations?.length > 0 &&
-                  user?.tier?.ai &&
-                  billingEnabled && <GeneratorComponent />}
+                {sortedIntegrations?.length > 0 && user?.tier?.ai && (
+                  <GeneratorComponent />
+                )}
               </div>
             </div>
             <div className="gap-[32px] flex flex-col select-none flex-1">
@@ -805,7 +805,7 @@ export const LaunchesComponent = () => {
             {sortedIntegrations?.length > 0 ? (
               <>
                 <NewPost />
-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+                {user?.tier?.ai && <GeneratorComponent />}
               </>
             ) : (
               <div className="flex-1">
