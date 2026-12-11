@@ -19,9 +19,12 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 import { mnemonicToAccount } from 'viem/accounts';
 import { toDataURL } from 'qrcode';
 
-const client = new NeynarAPIClient({
-  apiKey: process.env.NEYNAR_SECRET_KEY || '00000000-000-0000-000-000000000000',
-});
+// made for every call, so a key saved in the app while it runs is used
+const neynar = () =>
+  new NeynarAPIClient({
+    apiKey:
+      process.env.NEYNAR_SECRET_KEY || '00000000-000-0000-000-000000000000',
+  });
 
 const SIGNED_KEY_REQUEST_VALIDATOR_EIP_712_DOMAIN = {
   name: 'Farcaster SignedKeyRequestValidator',
@@ -51,8 +54,8 @@ export class FarcasterProvider
     keys: [
       { name: 'NEYNAR_CLIENT_ID', label: 'Neynar client ID' },
       { name: 'NEYNAR_SECRET_KEY', label: 'Neynar API key', secret: true },
-      { name: 'NEYNAR_APP_FID', label: 'App FID', optional: true },
-      { name: 'NEYNAR_APP_MNEMONIC', label: 'App mnemonic', secret: true, optional: true },
+      { name: 'NEYNAR_APP_FID', label: 'App FID' },
+      { name: 'NEYNAR_APP_MNEMONIC', label: 'App mnemonic', secret: true },
     ],
     portal: 'https://dev.neynar.com',
     docs: 'farcaster',
@@ -115,7 +118,7 @@ export class FarcasterProvider
     }
 
     const appFid = Number(process.env.NEYNAR_APP_FID);
-    const signer = await client.createSigner();
+    const signer = await neynar().createSigner();
     const deadline = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
     const signature = await mnemonicToAccount(
       process.env.NEYNAR_APP_MNEMONIC
@@ -130,7 +133,7 @@ export class FarcasterProvider
       },
     });
 
-    const registered = await client.registerSignedKey({
+    const registered = await neynar().registerSignedKey({
       signerUuid: signer.signer_uuid,
       appFid,
       deadline,
@@ -150,14 +153,14 @@ export class FarcasterProvider
   async signerStatus(
     signerUuid: string
   ): Promise<{ status: string; code?: string }> {
-    const signer = await client.lookupSigner({ signerUuid });
+    const signer = await neynar().lookupSigner({ signerUuid });
     if (signer.status !== 'approved') {
       return { status: signer.status };
     }
 
     const {
       users: [user],
-    } = await client.fetchBulkUsers({ fids: [signer.fid!] });
+    } = await neynar().fetchBulkUsers({ fids: [signer.fid!] });
 
     return {
       status: signer.status,
@@ -205,7 +208,7 @@ export class FarcasterProvider
         : firstPost?.settings?.subreddit;
 
     for (const channel of channels) {
-      const data = await client.publishCast({
+      const data = await neynar().publishCast({
         embeds:
           firstPost?.media?.map((media) => ({
             url: media.path,
@@ -247,7 +250,7 @@ export class FarcasterProvider
     const parentIds = (lastCommentId || postId).split(',');
 
     for (const parentHash of parentIds) {
-      const data = await client.publishCast({
+      const data = await neynar().publishCast({
         embeds:
           commentPost?.media?.map((media) => ({
             url: media.path,
@@ -295,7 +298,7 @@ export class FarcasterProvider
         await Promise.all(
           hashes.map(async (hash) => {
             try {
-              const { cast } = await client.lookupCastByHashOrUrl({
+              const { cast } = await neynar().lookupCastByHashOrUrl({
                 identifier: hash,
                 type: 'hash',
               });
@@ -361,7 +364,7 @@ export class FarcasterProvider
     id: string,
     integration: Integration
   ) {
-    const search = await client.searchChannels({
+    const search = await neynar().searchChannels({
       q: data.word,
       limit: 10,
     });

@@ -245,7 +245,8 @@ export const TelegramProvider: FC<Web3ProviderInterface> = (props) => {
         )}
         {!isLoading && !links?.[tab]?.url && (
           <div>
-            {t('please_add', 'Please add')} <strong>@{telegramBotName}</strong>{' '}
+            {t('please_add', 'Please add')}{' '}
+            <strong>@{links?.username || telegramBotName}</strong>{' '}
             {t(
               'to_your_telegram_group_channel_and_click_here',
               'to your\n          telegram group / channel and click here:'
