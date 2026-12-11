@@ -54,8 +54,10 @@ import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useShallow } from 'zustand/react/shallow';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useDebounce } from 'use-debounce';
-const Polonto = dynamic(
-  () => import('@gitroom/frontend/components/launches/polonto')
+// the canvas only runs in the browser
+const DesignEditor = dynamic(
+  () => import('@gitroom/frontend/components/design-editor/design.editor'),
+  { ssr: false, loading: () => <LoadingComponent /> }
 );
 const showModalEmitter = new EventEmitter();
 // on phones the media library takes the whole screen
@@ -869,7 +871,7 @@ export const MultiMediaComponent: FC<{
         title: t('design_media', 'Design Media'),
         size: '80%',
         children: (close) => (
-          <Polonto setMedia={changeMedia} closeModal={close} />
+          <DesignEditor setMedia={changeMedia} closeModal={close} />
         ),
       });
     }
@@ -1079,7 +1081,7 @@ export const MediaComponent: FC<{
       size: 'calc(100% - 80px)',
       height: 'calc(100% - 80px)',
       children: (close) => (
-        <Polonto
+        <DesignEditor
           width={width}
           height={height}
           setMedia={changeMedia}

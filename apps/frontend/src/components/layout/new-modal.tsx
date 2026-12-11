@@ -10,6 +10,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
 } from 'react';
 import { Button } from '@gitroom/react/form/button';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -130,6 +131,11 @@ export const Component: FC<{
     [isLast, closeModalFunction]
   );
 
+  // a press that started in the modal and was let go outside of it (dragging
+  // on the design editor's canvas, selecting text) is not a click outside
+  const panelRef = useRef<HTMLDivElement>(null);
+  const pressedOutside = useRef(false);
+
   if (modal.removeLayout) {
     return (
       <div
@@ -176,7 +182,16 @@ export const Component: FC<{
   return (
     <CurrentModalContext.Provider value={{ id: modal.id }}>
       <div
-        onClick={closeModalFunction}
+        onMouseDown={(event) => {
+          pressedOutside.current = !panelRef.current?.contains(
+            event.target as Node
+          );
+        }}
+        onClick={() => {
+          if (pressedOutside.current) {
+            closeModalFunction();
+          }
+        }}
         style={{ zIndex }}
         className={clsx(
           'fixed flex left-0 top-0 min-w-full min-h-full bg-popup transition-all animate-fadeIn overflow-y-auto text-newTextColor',
@@ -203,6 +218,7 @@ export const Component: FC<{
             )}
           >
             <div
+              ref={panelRef}
               className={clsx(
                 !modal.removeLayout &&
                   'gap-[40px] p-[32px] mobile:gap-[24px] mobile:p-[16px]',

@@ -98,7 +98,6 @@ function inspect(config) {
   optional('YouTube app', ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET']);
   optional('Meta app (Facebook / Instagram via Facebook)', ['FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET']);
   optional('AI authoring key', ['OPENAI_API_KEY']);
-  optional('Design editor license key', ['NEXT_PUBLIC_POLOTNO']);
   if (storage === 'cloudflare' && r2.every(supplied)) {
     optional('Clipping app keys (external workers also required)', [
       'RUNPOD_API_KEY', 'RUNPOD_INGEST_ENDPOINT_ID', 'RUNPOD_CLIPPER_ENDPOINT_ID', 'DEEPGRAM_API_KEY', 'OPENAI_API_KEY',
