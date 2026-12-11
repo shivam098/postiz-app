@@ -24,6 +24,7 @@ type StudioCatalog = {
     }[];
     readiness?: { presets?: Record<string, boolean> };
   };
+  photo_status?: { online: boolean };
 };
 
 // [width, height, steps, seconds] of a landscape clip: the presets the
@@ -188,7 +189,19 @@ export class LocalStudioService {
 
   // Returns the picture as base64, like the OpenAI image models do
   async generateImage(prompt: string, isVertical = false) {
-    const { photo } = await this.json<StudioCatalog>('/api/catalog');
+    let { photo, photo_status } = await this.json<StudioCatalog>(
+      '/api/catalog'
+    );
+    // the studio starts its video engine for a job but expects the photo
+    // service to be running: start it the way its Services panel does
+    if (!photo_status?.online) {
+      await this.request('/api/services/photo/start', {
+        method: 'POST',
+        signal: AbortSignal.timeout(180000),
+      });
+      ({ photo } = await this.json<StudioCatalog>('/api/catalog'));
+    }
+
     const ready = photo.presets.filter(
       (p) => p.supports_txt2img && photo.readiness?.presets?.[p.id]
     );
