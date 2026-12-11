@@ -62,7 +62,12 @@ export const ChannelSetupGuide: FC<{
     setSaving(true);
     const response = await fetch(`/integrations/setup/${guide.identifier}`, {
       method: 'PUT',
-      body: JSON.stringify({ values }),
+      // a box left empty keeps the key already saved
+      body: JSON.stringify({
+        values: Object.fromEntries(
+          Object.entries(values).filter(([, value]) => value.trim())
+        ),
+      }),
     });
     setSaving(false);
     if (!response.ok) {
