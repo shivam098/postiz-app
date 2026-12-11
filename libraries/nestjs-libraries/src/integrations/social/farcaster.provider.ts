@@ -57,6 +57,7 @@ export class FarcasterProvider
     portal: 'https://dev.neynar.com',
     docs: 'farcaster',
     callback: false,
+    publicUrl: true,
   };
   isBetweenSteps = false;
   isWeb3 = true;

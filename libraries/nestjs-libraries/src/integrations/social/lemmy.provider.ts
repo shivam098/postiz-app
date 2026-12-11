@@ -26,6 +26,7 @@ export class LemmyProvider extends SocialAbstract implements SocialProvider {
   guide = {
     summary:
       'Posts to the Lemmy communities you pick. Post statistics. Connect with your Lemmy server, username and password, there is nothing to register.',
+    publicUrl: true,
   };
   isBetweenSteps = false;
   scopes = [] as string[];

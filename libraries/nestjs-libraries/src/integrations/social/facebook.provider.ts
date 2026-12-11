@@ -79,6 +79,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     ],
     portal: 'https://developers.facebook.com/apps',
     docs: 'facebook',
+    publicUrl: true,
   };
   isBetweenSteps = true;
   multiAdd = true;

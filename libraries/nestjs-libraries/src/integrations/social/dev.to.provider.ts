@@ -19,6 +19,7 @@ export class DevToProvider extends SocialAbstract implements SocialProvider {
   guide = {
     summary:
       'Articles with a title, cover image and canonical link. Post statistics. Connect with your DEV API key, there is nothing to register.',
+    publicUrl: true,
   };
   isBetweenSteps = false;
   editor = 'markdown' as const;

@@ -172,15 +172,6 @@ export const ChannelSetupGuide: FC<{
             </li>
           </ol>
 
-          {guide.publicUrl && (
-            <div className="rounded-[8px] border border-yellow-500/50 bg-yellow-500/10 p-[12px]">
-              {guide.name}{' '}
-              {t(
-                'needs_public_address',
-                'downloads your pictures and videos from this app, so the app needs a public https address that the internet can reach. It will not work while the app only runs at a local address.'
-              )}
-            </div>
-          )}
           {local && !guide.publicUrl && (
             <div className="rounded-[8px] border border-newTableBorder p-[12px]">
               {t(
@@ -232,6 +223,16 @@ export const ChannelSetupGuide: FC<{
               {t('save_keys', 'Save keys')}
             </Button>
           </div>
+        </div>
+      )}
+
+      {guide.publicUrl && (
+        <div className="rounded-[8px] border border-yellow-500/50 bg-yellow-500/10 p-[12px]">
+          {guide.name}{' '}
+          {t(
+            'needs_public_address',
+            'downloads the pictures and videos of your posts from this app, so posts with media only work once the app has a public https address that the internet can reach.'
+          )}
         </div>
       )}
 

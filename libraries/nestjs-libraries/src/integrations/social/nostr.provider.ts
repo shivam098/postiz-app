@@ -32,6 +32,7 @@ export class NostrProvider extends SocialAbstract implements SocialProvider {
   name = 'Nostr';
   guide = {
     summary: 'Notes signed with your own Nostr key, there is nothing to register.',
+    publicUrl: true,
   };
   isBetweenSteps = false;
   scopes = [] as string[];

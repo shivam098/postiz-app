@@ -25,6 +25,7 @@ export class HashnodeProvider extends SocialAbstract implements SocialProvider {
   guide = {
     summary:
       'Articles on your Hashnode blog. Post statistics. Connect with your Hashnode token, there is nothing to register.',
+    publicUrl: true,
   };
   isBetweenSteps = false;
   scopes = [] as string[];

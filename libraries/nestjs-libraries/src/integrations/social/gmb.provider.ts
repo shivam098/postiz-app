@@ -52,6 +52,7 @@ export class GmbProvider extends SocialAbstract implements SocialProvider {
     ],
     portal: 'https://console.cloud.google.com/apis/credentials',
     docs: 'google-my-business',
+    publicUrl: true,
   };
   isBetweenSteps = true;
   multiAdd = true;
