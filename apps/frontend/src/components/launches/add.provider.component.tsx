@@ -786,12 +786,19 @@ export const AddProviderComponent: FC<{
                   className={clsx(
                     isMobile
                       ? 'flex-row h-[72px] p-[16px]'
-                      : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
+                      : 'flex-col px-[10px] pb-[10px] pt-[22px] h-[116px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
                     'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer'
                   )}
                 >
                   {!!guide && !guide.ready && (
-                    <div className="absolute top-[6px] start-[6px] text-[10px] leading-[1.4] px-[6px] rounded-full bg-yellow-500/20 text-yellow-500">
+                    <div
+                      className={clsx(
+                        isMobile
+                          ? 'order-last ms-auto'
+                          : 'absolute top-[6px] start-[6px]',
+                        'text-[10px] leading-[1.4] px-[6px] rounded-full bg-yellow-500/20 text-yellow-500'
+                      )}
+                    >
                       {t('needs_setup', 'Needs setup')}
                     </div>
                   )}

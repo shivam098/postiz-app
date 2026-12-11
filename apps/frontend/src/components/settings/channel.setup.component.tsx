@@ -128,7 +128,9 @@ export const ChannelSetupGuide: FC<{
                     rel="noreferrer"
                     className="underline"
                   >
-                    {new URL(guide.portal).host}
+                    {guide.portal
+                      .replace(/^https?:\/\//, '')
+                      .replace(/\/$/, '')}
                   </a>
                   )
                 </>
