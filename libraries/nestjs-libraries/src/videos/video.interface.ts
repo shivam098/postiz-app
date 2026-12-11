@@ -35,6 +35,9 @@ export interface VideoParams {
   tools: { functionName: string; output: string }[];
   available: boolean;
   trial: boolean;
+  // too slow to wait for in the editor: the generation is started in the
+  // background and the clip lands in the media library when it is done
+  background?: boolean;
 }
 
 export function ExposeVideoFunction(description?: string) {

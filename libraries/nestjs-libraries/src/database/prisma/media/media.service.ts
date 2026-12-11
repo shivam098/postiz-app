@@ -601,7 +601,7 @@ export class MediaService {
     }
 
     const jobId = `video_${org.id}_${makeId(10)}`;
-    await client.workflow.start('generateVideoWorkflow', {
+    await client.workflow.start('generateVideoWorkflowV2', {
       workflowId: jobId,
       taskQueue: 'main',
       args: [

@@ -50,6 +50,16 @@ export class MediaController {
     return this._mediaService.generateVideo(org, body);
   }
 
+  // generators too slow to wait for run in the background, and the video
+  // lands in the media library when it is done
+  @Post('/generate-video/start')
+  startGenerateVideo(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: VideoDto
+  ) {
+    return this._mediaService.startGenerateVideo(org, body);
+  }
+
   @Post('/generate-image')
   async generateImage(
     @GetOrgFromRequest() org: Organization,

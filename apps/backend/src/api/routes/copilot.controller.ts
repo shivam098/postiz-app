@@ -22,6 +22,18 @@ import { Request, Response } from 'express';
 import { RequestContext } from '@mastra/core/di';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
+import {
+  aiSettings,
+  openaiClient,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
+
+// built per request, so a different AI provider chosen while the app runs is
+// used by the next message
+const serviceAdapter = () =>
+  new OpenAIAdapter({
+    openai: openaiClient(),
+    model: aiSettings().model,
+  });
 
 export type ChannelsContext = {
   integrations: string;
@@ -59,9 +71,7 @@ export class CopilotController {
       endpoint: '/copilot/chat',
       cors: copilotCors(),
       runtime: new CopilotRuntime(),
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: serviceAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);
@@ -105,9 +115,7 @@ export class CopilotController {
       endpoint: '/copilot/agent',
       cors: copilotCors(),
       runtime,
-      serviceAdapter: new OpenAIAdapter({
-        model: 'gpt-6.2-sol',
-      }),
+      serviceAdapter: serviceAdapter(),
     });
 
     return copilotRuntimeHandler(req, res);

@@ -22,6 +22,7 @@ import {
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
+import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
 const parser = new Parser();
 
 interface WorkflowChannelsState {
@@ -38,10 +39,10 @@ interface WorkflowChannelsState {
   };
 }
 
-const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-6.2-sol',
-});
+const chatModel = () => {
+  const { apiKey, baseURL, model } = aiSettings();
+  return new ChatOpenAI({ apiKey, model, configuration: { baseURL } });
+};
 
 const generateContent = z.object({
   socialMediaPostContent: z
@@ -252,7 +253,7 @@ export class AutopostService {
       };
     }
 
-    const structuredOutput = model.withStructuredOutput(generateContent);
+    const structuredOutput = chatModel().withStructuredOutput(generateContent);
     const { socialMediaPostContent } = await ChatPromptTemplate.fromTemplate(
       `
         You are an assistant that gets raw 'description' of a content and generate a social media post content.
@@ -279,7 +280,7 @@ export class AutopostService {
   }
 
   async generatePicture(state: WorkflowChannelsState) {
-    const structuredOutput = model.withStructuredOutput(dallePrompt);
+    const structuredOutput = chatModel().withStructuredOutput(dallePrompt);
     const { generatedTextToBeSentToDallE } =
       await ChatPromptTemplate.fromTemplate(
         `

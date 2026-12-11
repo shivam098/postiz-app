@@ -16,23 +16,35 @@ function init() {
   const password = randomBytes(32).toString('hex');
   const secret = randomBytes(48).toString('hex');
   const yaml = `# Private local installation. Back this up privately; never commit or share it.
+# Every part restarts by itself when Docker starts again (after a reboot).
 services:
   postiz:
     image: ghcr.io/gitroomhq/postiz-app:v2.26.3@sha256:9c7dfad239f36f2c0af65978c6849d1f20a9b7960d74c0f74cb347e3b8566f92
+    restart: unless-stopped
     ports: !override ["127.0.0.1:4007:5000"]
     environment:
       JWT_SECRET: "${secret}"
       DATABASE_URL: "postgresql://postiz-user:${password}@postiz-postgres:5432/postiz-db-local"
       # Add optional provider settings here when you need them.
   postiz-postgres:
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: "${password}"
   temporal:
+    restart: unless-stopped
     ports: !override ["127.0.0.1:7233:7233"]
   temporal-ui:
+    restart: unless-stopped
     ports: !override ["127.0.0.1:8080:8080"]
   spotlight:
+    restart: unless-stopped
     ports: !override ["127.0.0.1:8969:8969"]
+  temporal-postgresql:
+    restart: unless-stopped
+  temporal-elasticsearch:
+    restart: unless-stopped
+  temporal-admin-tools:
+    restart: unless-stopped
 `;
   writeFileSync(override, yaml, { flag: 'wx', mode: 0o600 });
   console.log(`Created ${override} for a NEW installation. No containers started. Next: node var/docker/personal.mjs check`);

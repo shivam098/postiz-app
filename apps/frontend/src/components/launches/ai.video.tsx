@@ -46,8 +46,33 @@ export const Modal: FC<{
     const customParams = form.getValues();
     if (!(await form.trigger())) {
       toaster.show('Please fill all required fields', 'warning');
+      setLocked(false);
+      setLoading(false);
       return;
     }
+
+    // too slow to wait for in the editor: started in the background, and the
+    // video lands in the media library when it is done
+    if (type.background) {
+      const started = await fetch(`/media/generate-video/start`, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: type.identifier,
+          output: position,
+          customParams,
+        }),
+      });
+      toaster.show(
+        started.ok
+          ? 'Your video is being made in the background. It will appear in your media library when it is ready'
+          : 'The video could not be started',
+        started.ok ? 'success' : 'warning'
+      );
+      setLocked(false);
+      setLoading(false);
+      return;
+    }
+
     try {
       const image = await fetch(`/media/generate-video`, {
         method: 'POST',

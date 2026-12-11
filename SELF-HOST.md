@@ -31,7 +31,7 @@ The second command should return `App is running!`. It tests the web API, not th
 docker compose exec -T postiz node -e "fetch('http://127.0.0.1:3002/health/status').then(async r => { console.log(r.status, await r.text()); process.exitCode = Number(!r.ok) })"
 ```
 
-Expect HTTP 200 and `{"status":"ok"}`. From the checkout, `docker compose stop` pauses the stack and `docker compose start` resumes it. Do not remove volumes to troubleshoot a login problem. Your computer and Docker must be awake when a post is due; closing the browser is fine.
+Expect HTTP 200 and `{"status":"ok"}`. From the checkout, `docker compose stop` pauses the stack and `docker compose start` resumes it. Every part restarts by itself whenever Docker starts again, for example after your computer restarts: start Docker (or run `colima start`) and the app is back in about a minute. Do not remove volumes to troubleshoot a login problem. Your computer and Docker must be awake when a post is due; closing the browser is fine.
 
 ## 2. Connect one account, then prove one post
 

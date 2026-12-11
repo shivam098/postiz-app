@@ -7,11 +7,14 @@ import { agentCategories } from '@gitroom/nestjs-libraries/agent/agent.categorie
 import { z } from 'zod';
 import { agentTopics } from '@gitroom/nestjs-libraries/agent/agent.topics';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
 
-const model = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-  model: 'gpt-6.2-sol',
-});
+// built when used, so a different AI provider chosen while the app runs
+// applies to the next generation
+const chatModel = () => {
+  const { apiKey, baseURL, model } = aiSettings();
+  return new ChatOpenAI({ apiKey, model, configuration: { baseURL } });
+};
 
 interface WorkflowChannelsState {
   messages: BaseMessage[];
@@ -53,7 +56,7 @@ export class AgentGraphInsertService {
 
   async findCategory(state: WorkflowChannelsState) {
     const { messages } = state;
-    const structuredOutput = model.withStructuredOutput(category);
+    const structuredOutput = chatModel().withStructuredOutput(category);
     return ChatPromptTemplate.fromTemplate(
       `
 You are an assistant that get a social media post and categorize it into to one from the following categories:
@@ -71,7 +74,7 @@ Here is the post:
 
   findTopic(state: WorkflowChannelsState) {
     const { messages } = state;
-    const structuredOutput = model.withStructuredOutput(topic);
+    const structuredOutput = chatModel().withStructuredOutput(topic);
     return ChatPromptTemplate.fromTemplate(
       `
 You are an assistant that get a social media post and categorize it into one of the following topics:
@@ -89,7 +92,7 @@ Here is the post:
 
   findHook(state: WorkflowChannelsState) {
     const { messages } = state;
-    const structuredOutput = model.withStructuredOutput(hook);
+    const structuredOutput = chatModel().withStructuredOutput(hook);
     return ChatPromptTemplate.fromTemplate(
       `
 You are an assistant that get a social media post and extract the hook, the hook is usually the first or second of both sentence of the post, but can be in a different place, make sure you don't change the wording of the post use the exact text:

@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import OpenAI from 'openai';
 import { shuffle } from 'lodash';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'sk-proj-',
-});
+import {
+  aiSettings,
+  openaiClient,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
+import { LocalStudioService } from '@gitroom/nestjs-libraries/openai/local.studio.service';
 
 const PicturePrompt = z.object({
   prompt: z.string(),
@@ -31,6 +31,8 @@ const ClipsPrompt = z.object({
 
 @Injectable()
 export class OpenaiService {
+  private _localStudio = new LocalStudioService();
+
   // The model answers with line numbers and not times, so a clip can only
   // start and end where the transcript really has a boundary
   async pickClips(
@@ -40,9 +42,9 @@ export class OpenaiService {
     maxClips: number
   ) {
     const { clips } = (
-      await openai.chat.completions.parse(
+      await openaiClient().chat.completions.parse(
         {
-          model: 'gpt-6.2-sol',
+          model: aiSettings().model,
           messages: [
             {
               role: 'system',
@@ -76,12 +78,19 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateImage(prompt: string, isVertical = false) {
+    if (
+      process.env.AI_IMAGE_PROVIDER === 'local-studio' &&
+      LocalStudioService.enabled()
+    ) {
+      return this._localStudio.generateImage(prompt, isVertical);
+    }
+
     // gpt-image models always return base64 (b64_json) and do not accept the
     // `response_format` parameter, unlike the deprecated dall-e-3.
     const generate = (
-      await openai.images.generate({
+      await openaiClient().images.generate({
         prompt,
-        model: 'gpt-image-2.6-sunburst',
+        model: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-sunburst',
         size: isVertical ? '1024x1536' : '1024x1024',
       })
     ).data[0];
@@ -96,8 +105,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   async generatePromptForPicture(prompt: string) {
     return (
       (
-        await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
+        await openaiClient().chat.completions.parse({
+          model: aiSettings().model,
           messages: [
             {
               role: 'system',
@@ -117,8 +126,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   async generateVoiceFromText(prompt: string) {
     return (
       (
-        await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
+        await openaiClient().chat.completions.parse({
+          model: aiSettings().model,
           messages: [
             {
               role: 'system',
@@ -138,6 +147,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   async generatePosts(content: string) {
     // gpt-6 models do not accept the `n` parameter, so each of the 5
     // variations of a prompt is its own request
+    const openai = openaiClient();
+    const { model } = aiSettings();
     const posts = (
       await Promise.all(
         [
@@ -157,7 +168,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
                 },
               ],
               temperature: 1,
-              model: 'gpt-6.2-sol',
+              model,
             })
           )
         )
@@ -185,7 +196,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
     );
   }
   async extractWebsiteText(content: string) {
-    const websiteContent = await openai.chat.completions.create({
+    const websiteContent = await openaiClient().chat.completions.create({
       messages: [
         {
           role: 'assistant',
@@ -197,7 +208,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
           content,
         },
       ],
-      model: 'gpt-6.2-sol',
+      model: aiSettings().model,
     });
 
     const { content: articleContent } = websiteContent.choices[0].message;
@@ -214,13 +225,16 @@ Clips must not overlap. Write the title and the post in this language, whatever 
       post: z.string().max(len),
     });
 
+    const openai = openaiClient();
+    const { model, isOpenAI } = aiSettings();
+    // at the default effort the model spends around 40 seconds checking the
+    // lengths, low keeps them right in about a third of the time
+    const effort = isOpenAI ? { reasoning_effort: 'low' as const } : {};
     const posts =
       (
         await openai.chat.completions.parse({
-          model: 'gpt-6.2-sol',
-          // at the default effort the model spends around 40 seconds checking
-          // the lengths, low keeps them right in about a third of the time
-          reasoning_effort: 'low',
+          model,
+          ...effort,
           messages: [
             {
               role: 'system',
@@ -253,8 +267,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
               return (
                 (
                   await openai.chat.completions.parse({
-                    model: 'gpt-6.2-sol',
-                    reasoning_effort: 'low',
+                    model,
+                    ...effort,
                     messages: [
                       {
                         role: 'system',
@@ -289,8 +303,8 @@ Clips must not overlap. Write the title and the post in this language, whatever 
         const message = `You are an assistant that takes a text and break it into slides, each slide should have an image prompt and voice text to be later used to generate a video and voice, image prompt should capture the essence of the slide and also have a back dark gradient on top, image prompt should not contain text in the picture, generate between 3-5 slides maximum`;
         const parse =
           (
-            await openai.chat.completions.parse({
-              model: 'gpt-6.2-sol',
+            await openaiClient().chat.completions.parse({
+              model: aiSettings().model,
               messages: [
                 {
                   role: 'system',

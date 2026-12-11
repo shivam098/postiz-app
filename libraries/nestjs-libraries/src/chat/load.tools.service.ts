@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI } from '@ai-sdk/openai';
 import { Memory } from '@mastra/memory';
 import { pStore } from '@gitroom/nestjs-libraries/chat/mastra.store';
 import { array, object, string } from 'zod';
@@ -8,6 +8,7 @@ import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import dayjs from 'dayjs';
+import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
 
 export const AgentState = object({
   proverbs: array(string()).default([]),
@@ -117,7 +118,14 @@ export class LoadToolsService {
       )}
 `;
       },
-      model: openai('gpt-6.2-sol'),
+      // resolved for every message, so a different AI provider chosen while
+      // the app runs is used right away. Only OpenAI serves the Responses API,
+      // other OpenAI-compatible servers get Chat Completions
+      model: () => {
+        const { apiKey, baseURL, model, isOpenAI } = aiSettings();
+        const provider = createOpenAI({ apiKey, baseURL });
+        return isOpenAI ? provider(model) : provider.chat(model);
+      },
       tools,
       memory: new Memory({
         storage: pStore,
