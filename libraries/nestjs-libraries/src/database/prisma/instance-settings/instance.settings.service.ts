@@ -86,6 +86,7 @@ export class InstanceSettingsService implements OnModuleInit, OnModuleDestroy {
     return {
       baseURL: process.env.OPENAI_BASE_URL || '',
       model: process.env.OPENAI_MODEL || '',
+      reasoningEffort: process.env.OPENAI_REASONING_EFFORT || '',
       keySet: !!process.env.OPENAI_API_KEY,
       locked: AI_KEYS.filter(isFromEnvironment),
     };
@@ -96,6 +97,7 @@ export class InstanceSettingsService implements OnModuleInit, OnModuleDestroy {
     return this.save({
       OPENAI_BASE_URL: body.baseURL || '',
       OPENAI_MODEL: body.model || '',
+      OPENAI_REASONING_EFFORT: body.reasoningEffort || '',
       ...(body.apiKey ? { OPENAI_API_KEY: body.apiKey } : {}),
     });
   }
@@ -151,4 +153,9 @@ export class InstanceSettingsService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-const AI_KEYS = ['OPENAI_BASE_URL', 'OPENAI_API_KEY', 'OPENAI_MODEL'];
+const AI_KEYS = [
+  'OPENAI_BASE_URL',
+  'OPENAI_API_KEY',
+  'OPENAI_MODEL',
+  'OPENAI_REASONING_EFFORT',
+];

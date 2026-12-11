@@ -16,7 +16,33 @@ export const aiSettings = () => {
   };
 };
 
+// Thinking models (like the ones Ollama runs) can reason for a minute before
+// every answer. OPENAI_REASONING_EFFORT, when set, is added to every Chat
+// Completions request that doesn't choose its own, whichever library sends
+// it ('none' turns thinking off)
+export const aiFetch: typeof fetch = (input, init) => {
+  const effort = process.env.OPENAI_REASONING_EFFORT?.trim();
+  const url =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+      ? input.href
+      : input.url;
+  if (
+    effort &&
+    typeof init?.body === 'string' &&
+    url.split('?')[0].endsWith('/chat/completions')
+  ) {
+    const body = JSON.parse(init.body);
+    if (body.reasoning_effort === undefined) {
+      body.reasoning_effort = effort;
+      init = { ...init, body: JSON.stringify(body) };
+    }
+  }
+  return fetch(input, init);
+};
+
 export const openaiClient = () => {
   const { apiKey, baseURL } = aiSettings();
-  return new OpenAI({ apiKey, baseURL });
+  return new OpenAI({ apiKey, baseURL, fetch: aiFetch });
 };

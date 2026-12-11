@@ -17,7 +17,10 @@ import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { GeneratorDto } from '@gitroom/nestjs-libraries/dtos/generator/generator.dto';
 import { generationError } from '@gitroom/nestjs-libraries/openai/generation.error';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
-import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
+import {
+  aiFetch,
+  aiSettings,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
 
 const tools = !process.env.TAVILY_API_KEY
   ? []
@@ -31,7 +34,7 @@ const chatModel = () => {
   return new ChatOpenAI({
     apiKey,
     model,
-    configuration: { baseURL },
+    configuration: { baseURL, fetch: aiFetch },
     // gpt-6 models only call tools (the research step) through the Responses
     // API, which only OpenAI itself serves
     useResponsesApi: isOpenAI,

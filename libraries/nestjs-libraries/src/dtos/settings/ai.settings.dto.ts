@@ -1,4 +1,5 @@
 import {
+  IsIn,
   IsOptional,
   IsString,
   IsUrl,
@@ -16,6 +17,11 @@ export class AiSettingsDto {
   @IsString()
   @MaxLength(200)
   model?: string;
+
+  // empty leaves it to the model
+  @IsOptional()
+  @IsIn(['', 'none', 'low', 'medium', 'high'])
+  reasoningEffort?: string;
 
   // empty keeps the key already saved
   @IsOptional()

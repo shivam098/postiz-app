@@ -7,13 +7,20 @@ import { agentCategories } from '@gitroom/nestjs-libraries/agent/agent.categorie
 import { z } from 'zod';
 import { agentTopics } from '@gitroom/nestjs-libraries/agent/agent.topics';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
-import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
+import {
+  aiFetch,
+  aiSettings,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
 
 // built when used, so a different AI provider chosen while the app runs
 // applies to the next generation
 const chatModel = () => {
   const { apiKey, baseURL, model } = aiSettings();
-  return new ChatOpenAI({ apiKey, model, configuration: { baseURL } });
+  return new ChatOpenAI({
+    apiKey,
+    model,
+    configuration: { baseURL, fetch: aiFetch },
+  });
 };
 
 interface WorkflowChannelsState {

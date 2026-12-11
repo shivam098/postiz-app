@@ -22,7 +22,10 @@ import {
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { UploadFactory } from '@gitroom/nestjs-libraries/upload/upload.factory';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
-import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
+import {
+  aiFetch,
+  aiSettings,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
 const parser = new Parser();
 
 interface WorkflowChannelsState {
@@ -41,7 +44,11 @@ interface WorkflowChannelsState {
 
 const chatModel = () => {
   const { apiKey, baseURL, model } = aiSettings();
-  return new ChatOpenAI({ apiKey, model, configuration: { baseURL } });
+  return new ChatOpenAI({
+    apiKey,
+    model,
+    configuration: { baseURL, fetch: aiFetch },
+  });
 };
 
 const generateContent = z.object({

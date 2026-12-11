@@ -8,7 +8,10 @@ import { ModuleRef } from '@nestjs/core';
 import { toolList } from '@gitroom/nestjs-libraries/chat/tools/tool.list';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import dayjs from 'dayjs';
-import { aiSettings } from '@gitroom/nestjs-libraries/openai/ai.settings';
+import {
+  aiFetch,
+  aiSettings,
+} from '@gitroom/nestjs-libraries/openai/ai.settings';
 
 export const AgentState = object({
   proverbs: array(string()).default([]),
@@ -123,7 +126,7 @@ export class LoadToolsService {
       // other OpenAI-compatible servers get Chat Completions
       model: () => {
         const { apiKey, baseURL, model, isOpenAI } = aiSettings();
-        const provider = createOpenAI({ apiKey, baseURL });
+        const provider = createOpenAI({ apiKey, baseURL, fetch: aiFetch });
         return isOpenAI ? provider(model) : provider.chat(model);
       },
       tools,

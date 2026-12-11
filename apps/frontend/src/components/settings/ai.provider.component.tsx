@@ -10,6 +10,7 @@ import { Button } from '@gitroom/react/form/button';
 interface AiProvider {
   baseURL: string;
   model: string;
+  reasoningEffort: string;
   keySet: boolean;
   locked: string[];
 }
@@ -18,17 +19,23 @@ type ProviderId = 'local' | 'github' | 'openai' | 'custom';
 
 const PROVIDERS: Record<
   ProviderId,
-  { baseURL: string; model: string; key?: string }
+  { baseURL: string; model: string; key?: string; thinking: string }
 > = {
-  // the computer running the app, seen from inside its container
+  // the computer running the app, seen from inside its container. Its
+  // thinking models take a minute per answer unless thinking is off
   local: {
     baseURL: 'http://host.docker.internal:11434/v1',
     model: 'qwen3.6:35b',
     key: 'ollama',
+    thinking: 'none',
   },
-  github: { baseURL: 'https://models.github.ai/inference', model: '' },
-  openai: { baseURL: '', model: 'gpt-6.2-sol' },
-  custom: { baseURL: '', model: '' },
+  github: {
+    baseURL: 'https://models.github.ai/inference',
+    model: '',
+    thinking: '',
+  },
+  openai: { baseURL: '', model: 'gpt-6.2-sol', thinking: '' },
+  custom: { baseURL: '', model: '', thinking: '' },
 };
 
 const providerOf = (baseURL: string): ProviderId =>
@@ -60,6 +67,7 @@ export const AiProviderComponent: FC = () => {
   const [provider, setProvider] = useState<ProviderId>('local');
   const [baseURL, setBaseURL] = useState('');
   const [model, setModel] = useState('');
+  const [thinking, setThinking] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState('');
@@ -70,6 +78,7 @@ export const AiProviderComponent: FC = () => {
       setProvider(providerOf(data.baseURL));
       setBaseURL(data.baseURL);
       setModel(data.model);
+      setThinking(data.reasoningEffort);
     }
   }, [data]);
 
@@ -80,6 +89,7 @@ export const AiProviderComponent: FC = () => {
     setProvider(value);
     setBaseURL(PROVIDERS[value].baseURL);
     setModel(PROVIDERS[value].model);
+    setThinking(PROVIDERS[value].thinking);
     setApiKey('');
     setModels([]);
     setResult('');
@@ -102,6 +112,7 @@ export const AiProviderComponent: FC = () => {
       body: JSON.stringify({
         baseURL,
         model,
+        reasoningEffort: thinking,
         apiKey: apiKey || PROVIDERS[provider].key || '',
       }),
     });
@@ -122,7 +133,7 @@ export const AiProviderComponent: FC = () => {
       t('ai_saved', 'Saved. Press Test to check it answers'),
       'success'
     );
-  }, [provider, baseURL, model, apiKey, saved, data]);
+  }, [provider, baseURL, model, thinking, apiKey, saved, data]);
 
   const loadModels = useCallback(async () => {
     setBusy('models');
@@ -305,6 +316,28 @@ export const AiProviderComponent: FC = () => {
           )}
         </span>
       </div>
+
+      <label className="flex flex-col gap-[6px]">
+        <span>{t('ai_thinking', 'Thinking before answering')}</span>
+        <select
+          className={inputClass}
+          value={thinking}
+          disabled={locked}
+          onChange={(e) => setThinking(e.target.value)}
+        >
+          <option value="">{t('thinking_default', 'Model default')}</option>
+          <option value="none">{t('thinking_off', 'Off (fastest)')}</option>
+          <option value="low">{t('thinking_low', 'Low')}</option>
+          <option value="medium">{t('thinking_medium', 'Medium')}</option>
+          <option value="high">{t('thinking_high', 'High (slowest)')}</option>
+        </select>
+        <span className="text-[12px] opacity-80">
+          {t(
+            'ai_thinking_hint',
+            'Some models think before they answer. On this computer, Off answers in a few seconds and thinking can take about a minute per answer. If the provider rejects the setting, choose Model default.'
+          )}
+        </span>
+      </label>
 
       <div className="flex gap-[12px]">
         <Button loading={busy === 'save'} disabled={locked} onClick={save}>
